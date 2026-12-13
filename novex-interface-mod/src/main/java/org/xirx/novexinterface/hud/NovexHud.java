@@ -24,7 +24,7 @@ public final class NovexHud {
     private static void extract(GuiGraphicsExtractor graphics, DeltaTracker tickCounter) {
         if (!Boolean.parseBoolean(NovexSettings.get("hud.enabled", "true"))) return;
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.options.hideGui) return;
+        if (minecraft.player == null || minecraft.gui.hud.isHidden()) return;
 
         int x = parseInt("hud.x", 8);
         int y = parseInt("hud.y", 8);

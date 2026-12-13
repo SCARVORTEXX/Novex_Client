@@ -1,25 +1,28 @@
 # NOVEX Interface (Fabric 26.3)
 
-This is the in-game NOVEX interface layer, separate from the NOVEX desktop launcher.
+The NOVEX in-game control centre is a separate client-side layer. It does not replace or reconfigure the mods already bundled with the launcher.
 
-## Implemented in this build
+## Implemented in source
 
-- Adds a NOVEX button to the Minecraft title screen.
-- Opens a NOVEX control-centre screen with Overview, Modules, Keybinds, HUD Editor, Profiles and Performance sections.
-- Discovers installed Fabric mods and displays their names and versions. This is an informational browser; Fabric Loader does not support safely enabling/disabling arbitrary mods at runtime.
-- Saves NOVEX interface preferences locally under `config/novex-interface/settings.properties`.
-- Creates local profile snapshots and can load the most recently saved snapshot from `config/novex-interface/profiles`.
-- Offers named performance preset selections and stores the selected preset.
+- Title-screen NOVEX button.
+- Configurable NOVEX Control Centre key mapping (default **N**), registered with Fabric and available in Minecraft Options → Controls.
+- Overview, Modules, Keybinds, HUD Editor, Profiles and Performance sections.
+- Installed Fabric mod discovery (read-only names and versions).
+- NOVEX-owned HUD marker rendered before the chat layer.
+- HUD marker visibility toggle and position adjustment/reset controls.
+- Local NOVEX settings under `config/novex-interface/settings.properties`.
+- Local profile snapshots and latest-profile load.
+- Portable NOVEX preference export/import under `config/novex-interface/exports`.
+- Named NOVEX performance preference presets.
 
-## Not implemented yet
+## Compatibility boundaries
 
-- The keybind editor and global NOVEX keybind registration.
-- The NOVEX HUD editor and in-game HUD rendering.
-- Applying performance presets to Sodium, Lithium, or other mod settings.
-- Portable profile import/export and cloud sync.
-- Per-mod settings integration or runtime mod toggling.
-- A polished final visual design and full in-game compatibility testing.
+- Existing bundled third-party mods and their settings are left intact.
+- The Modules page discovers installed mods but does not claim to toggle arbitrary loaded mods. Fabric Loader has no safe universal runtime toggle API.
+- Performance presets currently store NOVEX preferences only. They do not automatically rewrite Sodium, Lithium or other mod settings.
+- Profiles contain NOVEX interface preferences; third-party mod configurations are intentionally not copied or overwritten.
+- The HUD editor currently provides visibility and directional position controls. Drag-and-drop, resize, snapping guides and advanced HUD widgets remain future work.
 
 ## Build and validation
 
-The project targets Fabric 26.3 and Java 25. GitHub Actions builds the mod JAR. A successful CI build proves compilation only; the JAR still needs to be installed in a real 26.3 Fabric instance and tested in-game before release.
+Target: Fabric 26.3, Java 25, Fabric API 0.169.0+26.3. GitHub Actions builds the JAR. A successful CI build confirms compilation only. A real Minecraft 26.3 launch and in-game test are still required before calling the mod release-ready.

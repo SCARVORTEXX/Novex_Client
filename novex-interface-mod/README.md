@@ -5,10 +5,10 @@ The NOVEX in-game control centre is a separate client-side layer. It does not re
 ## Implemented in source
 
 - Title-screen NOVEX button.
-- Configurable NOVEX Control Centre key mapping (default **N**), registered with Fabric and available in Minecraft Options → Controls.
+- Configurable NOVEX Control Centre key mapping (default **N**), registered with Fabric and available in Minecraft Options → Controls; the Keybinds panel links directly to Minecraft's conflict-aware controls editor.
 - Overview, Modules, Keybinds, HUD Editor, Profiles and Performance sections.
 - Installed Fabric mod discovery (read-only names and versions).
-- NOVEX-owned HUD marker rendered before the chat layer.
+- NOVEX-owned HUD marker rendered before the chat layer and correctly respects Minecraft's F1 HUD-hidden state.
 - HUD marker visibility toggle and position adjustment/reset controls.
 - Local NOVEX settings under `config/novex-interface/settings.properties`.
 - Local profile snapshots and latest-profile load.

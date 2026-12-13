@@ -173,10 +173,11 @@ jobs:
           tool: cargo-packager
           version: 0.11.8
 
-      - name: Verify NOVEX updater signing key pair
+      - name: Derive NOVEX updater public key
+        id: updater_key
         shell: bash
         env:
-          NOVEX_UPDATER_PUBKEY: ${{ vars.NOVEX_UPDATER_PUBKEY }}
+          NOVEX_UPDATER_PUBKEY: ${{ steps.updater_key.outputs.public_key }}
           CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
           CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
         run: |
@@ -185,14 +186,10 @@ jobs:
             echo "::error::Missing CARGO_PACKAGER_SIGN_PRIVATE_KEY repository secret."
             exit 1
           fi
-          if [ -z "${NOVEX_UPDATER_PUBKEY:-}" ]; then
-            echo "::error::Missing NOVEX_UPDATER_PUBKEY repository variable."
-            exit 1
-          fi
 
-          # This helper uses cargo-packager 0.11.8's own key decoder to derive
-          # the public key from the configured private key. It prints only the
-          # public key, never the private key or password.
+          # Derive the public key from the private signing secret and expose
+          # only that public value to later build/package steps. No repository
+          # variable is required, so the updater key cannot drift out of sync.
           cargo run --quiet --manifest-path scripts/verify-novex-updater-keypair/Cargo.toml
 
       - name: Build release binary

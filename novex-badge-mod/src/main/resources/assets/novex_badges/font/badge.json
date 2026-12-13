@@ -3,8 +3,8 @@
     {
       "type": "bitmap",
       "file": "novex_badges:novex_badge.png",
-      "ascent": 10,
-      "height": 12,
+      "ascent": 12,
+      "height": 14,
       "chars": [
         ""
       ]

@@ -177,7 +177,7 @@ jobs:
         id: updater_key
         shell: bash
         env:
-          NOVEX_UPDATER_PUBKEY: ${{ steps.updater_key.outputs.public_key }}
+          NOVEX_UPDATER_PUBKEY: ${{ vars.NOVEX_UPDATER_PUBKEY }}
           CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
           CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
         run: |
@@ -195,7 +195,7 @@ jobs:
       - name: Build release binary
         shell: bash
         env:
-          NOVEX_UPDATER_PUBKEY: ${{ vars.NOVEX_UPDATER_PUBKEY }}
+          NOVEX_UPDATER_PUBKEY: ${{ steps.updater_key.outputs.public_key }}
         run: |
           if [ -n "${{ matrix.target }}" ]; then
             cargo build --release --bin oneclient_app --target ${{ matrix.target }}
@@ -252,7 +252,7 @@ jobs:
         shell: bash
         env:
           CI: true
-          NOVEX_UPDATER_PUBKEY: ${{ vars.NOVEX_UPDATER_PUBKEY }}
+          NOVEX_UPDATER_PUBKEY: ${{ steps.updater_key.outputs.public_key }}
           CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
           CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
         run: |

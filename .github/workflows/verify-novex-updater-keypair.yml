@@ -2,6 +2,11 @@ name: Verify NOVEX Updater Signing Keys
 
 on:
   workflow_dispatch:
+  push:
+    branches: [novex/interface-modpack]
+    paths:
+      - "scripts/verify-novex-updater-keypair/**"
+      - ".github/workflows/verify-novex-updater-keypair.yml"
 
 permissions:
   contents: read

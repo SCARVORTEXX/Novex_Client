@@ -19,6 +19,7 @@ public final class NovexSettings {
     private static final Path ROOT = Minecraft.getInstance().gameDirectory.toPath().resolve("config/novex-interface");
     private static final Path SETTINGS_FILE = ROOT.resolve("settings.properties");
     private static final Path PROFILES = ROOT.resolve("profiles");
+    private static final Path EXPORTS = ROOT.resolve("exports");
 
     private NovexSettings() {}
 
@@ -81,6 +82,36 @@ public final class NovexSettings {
             }
             SETTINGS.clear();
             SETTINGS.putAll(loaded);
+            save();
+            return true;
+        }
+    }
+
+
+    public static synchronized Path exportProfile() throws IOException {
+        Files.createDirectories(EXPORTS);
+        String stamp = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
+                .withZone(java.time.ZoneOffset.UTC).format(java.time.Instant.now());
+        Path exported = EXPORTS.resolve("NOVEX-" + stamp + ".properties");
+        try (OutputStream out = Files.newOutputStream(exported)) {
+            SETTINGS.store(out, "NOVEX portable profile export");
+        }
+        return exported;
+    }
+
+    public static synchronized boolean importLatestExport() throws IOException {
+        Files.createDirectories(EXPORTS);
+        try (var files = Files.list(EXPORTS)) {
+            Path latest = files.filter(path -> path.getFileName().toString().endsWith(".properties"))
+                    .max(Comparator.comparingLong(path -> path.toFile().lastModified()))
+                    .orElse(null);
+            if (latest == null) return false;
+            Properties imported = new Properties();
+            try (InputStream in = Files.newInputStream(latest)) {
+                imported.load(in);
+            }
+            SETTINGS.clear();
+            SETTINGS.putAll(imported);
             save();
             return true;
         }

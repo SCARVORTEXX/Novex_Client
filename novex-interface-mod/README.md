@@ -25,4 +25,4 @@ The NOVEX in-game control centre is a separate client-side layer. It does not re
 
 ## Build and validation
 
-Target: Fabric 26.3, Java 25, Fabric API 0.169.0+26.3. GitHub Actions builds the JAR. A successful CI build confirms compilation only. A real Minecraft 26.3 launch and in-game test are still required before calling the mod release-ready.
+Target: Fabric 26.3, Java 25, Fabric API 0.169.0+26.3. The interface build declares Fabric API as a compile dependency and as a required runtime mod. GitHub Actions builds the JAR. A successful CI build confirms compilation only. A real Minecraft 26.3 launch and in-game test are still required before calling the mod release-ready.

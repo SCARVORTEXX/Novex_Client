@@ -50,7 +50,7 @@ public final class NovexControlScreen extends Screen {
                     status = "Could not save profile: " + exception.getMessage();
                 }
             }).bounds(actionX - 80, actionY, 150, 22).build());
-            this.addRenderableWidget(Button.builder(Component.literal("Load latest profile"), button -> {
+            this.addRenderableWidget(Button.builder(Component.literal("Load local"), button -> {
                 try {
                     status = NovexSettings.loadLatestProfile()
                             ? "Latest local profile loaded."
@@ -58,7 +58,24 @@ public final class NovexControlScreen extends Screen {
                 } catch (IOException exception) {
                     status = "Could not load profile: " + exception.getMessage();
                 }
-            }).bounds(actionX + 80, actionY, 150, 22).build());
+            }).bounds(this.width / 2 - 180, actionY, 112, 22).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Export profile"), button -> {
+                try {
+                    status = "Exported " + NovexSettings.exportProfile().getFileName()
+                            + " to config/novex-interface/exports.";
+                } catch (IOException exception) {
+                    status = "Could not export profile: " + exception.getMessage();
+                }
+            }).bounds(this.width / 2 - 62, actionY, 112, 22).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Import export"), button -> {
+                try {
+                    status = NovexSettings.importLatestExport()
+                            ? "Latest exported profile imported."
+                            : "No exported profiles found.";
+                } catch (IOException exception) {
+                    status = "Could not import profile: " + exception.getMessage();
+                }
+            }).bounds(this.width / 2 + 56, actionY, 112, 22).build());
         } else if (activeSection.equals("Performance")) {
             this.addRenderableWidget(Button.builder(Component.literal("Cycle performance preset"), button -> {
                 String[] presets = {"Recommended", "Balanced", "Maximum FPS", "Visual Quality"};
@@ -108,7 +125,7 @@ public final class NovexControlScreen extends Screen {
                 drawLine(graphics, "Local profiles save NOVEX interface preferences.", contentX, this.height / 2 - 42, 0xFFB8C7DA);
                 drawLine(graphics, "Profile files: config/novex-interface/profiles", contentX, this.height / 2 - 20, 0xFFB8C7DA);
                 drawLine(graphics, "Use Save or Load below to manage local snapshots.", contentX, this.height / 2, 0xFFB8C7DA);
-                drawLine(graphics, "Cloud sync and portable import/export are not wired.", contentX, this.height / 2 + 20, 0xFFFFC27A);
+                drawLine(graphics, "Portable export/import use config/novex-interface/exports.", contentX, this.height / 2 + 20, 0xFFB8C7DA);
             }
             case "Performance" -> {
                 drawLine(graphics, "Saved preset: " + NovexSettings.get("performance.preset", "Recommended"), contentX, this.height / 2 - 42, 0xFFE5EAF2);

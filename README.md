@@ -10,13 +10,13 @@ NOVEX Client is an open-source Minecraft client and launcher maintained and bran
 
 ## Installing
 
-The current release target is **Windows (x86_64)**. Installers will be published on the [GitHub Releases page](https://github.com/divineiroinics/Novex_Client/releases) when a signed release has been configured and built.
+The current release target is **Windows (x86_64)**. The Windows installer is built by GitHub Actions. A signed public release has not yet been produced; check the [GitHub Actions runs](https://github.com/divineiroinics/Novex_Client/actions) for the latest build and release status.
 
 macOS and Linux release installers are not currently part of the NOVEX release pipeline. The upstream project supports additional platforms, but those packages should not be treated as NOVEX-supported downloads yet.
 
 ### Automatic updates
 
-The Windows updater verifies release signatures before installing an update. It remains disabled until the repository's persistent signing key pair is configured; this is a one-time maintainer setup described in [NOVEX release signing](docs/NOVEX-RELEASE-SIGNING.md).
+The Windows updater verifies release signatures before installing an update. The release workflow derives the embedded public key from the `CARGO_PACKAGER_SIGN_PRIVATE_KEY` Actions secret; a separate public-key variable is optional. Setup is described in [NOVEX release signing](docs/NOVEX-RELEASE-SIGNING.md).
 
 The first key-enabled release must be downloaded and installed manually by existing users whose current build has no updater public key. Later signed releases can be detected and installed by the in-app updater. Windows Authenticode / SmartScreen publisher signing is separate and is not yet configured.
 
@@ -54,7 +54,7 @@ cargo build --release -p oneclient_app
 cargo packager --release -p oneclient_app --formats nsis
 ```
 
-The GitHub Actions release workflow currently packages Windows NSIS installers only. A release requires the updater signing secrets and public-key variable documented in [NOVEX release signing](docs/NOVEX-RELEASE-SIGNING.md).
+The GitHub Actions release workflow currently packages Windows NSIS installers only. A signed release requires the updater private-key secret (and its password secret only if the key is encrypted), as documented in [NOVEX release signing](docs/NOVEX-RELEASE-SIGNING.md).
 
 ### Versioning
 

@@ -3,6 +3,7 @@ package org.xirx.novexinterface.screen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.options.controls.ControlsScreen;
 import net.minecraft.network.chat.Component;
 import org.xirx.novexinterface.config.NovexSettings;
 import java.io.IOException;
@@ -43,6 +44,9 @@ public final class NovexControlScreen extends Screen {
                         status = hudEnabled() ? "NOVEX HUD enabled." : "NOVEX HUD disabled.";
                         rebuildWidgets();
                     }).bounds(centerX, actionY, 170, 22).build());
+            case "Keybinds" -> this.addRenderableWidget(Button.builder(Component.literal("Open Minecraft keybind editor"), button -> {
+                this.minecraft.gui.setScreen(new ControlsScreen(this, this.minecraft.options));
+            }).bounds(centerX - 35, actionY, 210, 22).build());
             case "HUD Editor" -> {
                 this.addRenderableWidget(Button.builder(Component.literal(hudEnabled() ? "Hide HUD element" : "Show HUD element"), button -> {
                     NovexSettings.set("hud.enabled", Boolean.toString(!hudEnabled()));

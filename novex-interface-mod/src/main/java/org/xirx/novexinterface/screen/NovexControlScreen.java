@@ -5,15 +5,16 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.xirx.novexinterface.config.NovexSettings;
-
 import java.io.IOException;
 import java.util.List;
 
+/** NOVEX control centre. It owns NOVEX preferences and never rewrites bundled mod configs. */
 public final class NovexControlScreen extends Screen {
     private final Screen parent;
     private String activeSection = "Overview";
-    private String status = "Your NOVEX settings are stored locally.";
+    private String status = "NOVEX preferences are stored locally.";
     private int modScroll;
+    private static final String[] SECTIONS = {"Overview", "Modules", "Keybinds", "HUD Editor", "Profiles", "Performance"};
 
     public NovexControlScreen(Screen parent) {
         super(Component.literal("NOVEX Client"));
@@ -23,130 +24,101 @@ public final class NovexControlScreen extends Screen {
     @Override
     protected void init() {
         NovexSettings.load();
-        int left = this.width / 2 - 210;
-        int top = this.height / 2 - 104;
-        String[] sections = {"Overview", "Modules", "Keybinds", "HUD Editor", "Profiles", "Performance"};
-        for (int i = 0; i < sections.length; i++) {
-            final String section = sections[i];
+        int navX = this.width / 2 - 218, navY = this.height / 2 - 105;
+        for (int i = 0; i < SECTIONS.length; i++) {
+            final String section = SECTIONS[i];
             this.addRenderableWidget(Button.builder(Component.literal(section), button -> {
-                activeSection = section;
-                modScroll = 0;
-                rebuildWidgets();
-            }).bounds(left, top + i * 27, 116, 22).build());
+                activeSection = section; modScroll = 0; rebuildWidgets();
+            }).bounds(navX, navY + i * 29, 126, 23).build());
         }
-
-        int actionX = this.width / 2 - 70;
-        int actionY = this.height / 2 + 65;
-        if (activeSection.equals("Overview")) {
-            this.addRenderableWidget(Button.builder(Component.literal("Recommended preset"), button -> {
+        int centerX = this.width / 2 - 75, actionY = this.height / 2 + 62;
+        switch (activeSection) {
+            case "Overview" -> this.addRenderableWidget(Button.builder(Component.literal("Use Recommended preset"), button -> {
                 NovexSettings.set("performance.preset", "Recommended");
-                status = "Recommended preset selected and saved.";
-            }).bounds(actionX, actionY, 150, 22).build());
-        } else if (activeSection.equals("Profiles")) {
-            this.addRenderableWidget(Button.builder(Component.literal("Save local profile"), button -> {
-                try {
-                    status = "Saved " + NovexSettings.createProfile().getFileName();
-                } catch (IOException exception) {
-                    status = "Could not save profile: " + exception.getMessage();
-                }
-            }).bounds(actionX - 80, actionY, 150, 22).build());
-            this.addRenderableWidget(Button.builder(Component.literal("Load local"), button -> {
-                try {
-                    status = NovexSettings.loadLatestProfile()
-                            ? "Latest local profile loaded."
-                            : "No saved profiles were found.";
-                } catch (IOException exception) {
-                    status = "Could not load profile: " + exception.getMessage();
-                }
-            }).bounds(this.width / 2 - 180, actionY, 112, 22).build());
-            this.addRenderableWidget(Button.builder(Component.literal("Export profile"), button -> {
-                try {
-                    status = "Exported " + NovexSettings.exportProfile().getFileName()
-                            + " to config/novex-interface/exports.";
-                } catch (IOException exception) {
-                    status = "Could not export profile: " + exception.getMessage();
-                }
-            }).bounds(this.width / 2 - 62, actionY, 112, 22).build());
-            this.addRenderableWidget(Button.builder(Component.literal("Import export"), button -> {
-                try {
-                    status = NovexSettings.importLatestExport()
-                            ? "Latest exported profile imported."
-                            : "No exported profiles found.";
-                } catch (IOException exception) {
-                    status = "Could not import profile: " + exception.getMessage();
-                }
-            }).bounds(this.width / 2 + 56, actionY, 112, 22).build());
-        } else if (activeSection.equals("Performance")) {
-            this.addRenderableWidget(Button.builder(Component.literal("Cycle performance preset"), button -> {
+                status = "Recommended NOVEX preset saved.";
+            }).bounds(centerX, actionY, 170, 22).build());
+            case "Profiles" -> {
+                this.addRenderableWidget(Button.builder(Component.literal("Save local"), button -> {
+                    try { status = "Saved " + NovexSettings.createProfile().getFileName(); }
+                    catch (IOException e) { status = "Save failed: " + e.getMessage(); }
+                }).bounds(this.width / 2 - 190, actionY, 90, 22).build());
+                this.addRenderableWidget(Button.builder(Component.literal("Load latest"), button -> {
+                    try { status = NovexSettings.loadLatestProfile() ? "Latest local profile loaded." : "No local profiles found."; }
+                    catch (IOException e) { status = "Load failed: " + e.getMessage(); }
+                }).bounds(this.width / 2 - 94, actionY, 90, 22).build());
+                this.addRenderableWidget(Button.builder(Component.literal("Export"), button -> {
+                    try { status = "Exported " + NovexSettings.exportProfile().getFileName(); }
+                    catch (IOException e) { status = "Export failed: " + e.getMessage(); }
+                }).bounds(this.width / 2 + 2, actionY, 80, 22).build());
+                this.addRenderableWidget(Button.builder(Component.literal("Import latest"), button -> {
+                    try { status = NovexSettings.importLatestExport() ? "Latest NOVEX export imported." : "No exported profiles found."; }
+                    catch (IOException e) { status = "Import failed: " + e.getMessage(); }
+                }).bounds(this.width / 2 + 88, actionY, 104, 22).build());
+            }
+            case "Performance" -> this.addRenderableWidget(Button.builder(Component.literal("Cycle NOVEX preset"), button -> {
                 String[] presets = {"Recommended", "Balanced", "Maximum FPS", "Visual Quality"};
                 String current = NovexSettings.get("performance.preset", "Recommended");
                 int index = 0;
                 for (int i = 0; i < presets.length; i++) if (presets[i].equals(current)) index = i;
                 String next = presets[(index + 1) % presets.length];
                 NovexSettings.set("performance.preset", next);
-                status = "Saved preset: " + next + ". Mod-specific tuning is not applied yet.";
-            }).bounds(actionX - 15, actionY, 190, 22).build());
+                status = "Saved NOVEX preference: " + next + ". Existing mod settings were not changed.";
+            }).bounds(centerX, actionY, 170, 22).build());
         }
-        this.addRenderableWidget(Button.builder(Component.literal("Done"), button -> this.onClose())
-                .bounds(this.width / 2 + 115, this.height / 2 + 91, 90, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Done"), button -> onClose())
+                .bounds(this.width / 2 + 126, this.height / 2 + 94, 76, 20).build());
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        int contentX = this.width / 2 - 60;
-        drawCentered(graphics, "NOVEX CLIENT", this.width / 2 + 60, this.height / 2 - 106, 0xFFFFFFFF);
-        drawCentered(graphics, activeSection, this.width / 2 + 60, this.height / 2 - 82, 0xFF8DB7FF);
+        int left = this.width / 2 - 78, center = this.width / 2 + 55;
+        centered(graphics, "NOVEX", center, this.height / 2 - 108, 0xFFFFFFFF);
+        centered(graphics, activeSection, center, this.height / 2 - 84, 0xFF8DB7FF);
         switch (activeSection) {
             case "Overview" -> {
-                drawLine(graphics, "Your in-game NOVEX control centre", contentX, this.height / 2 - 42, 0xFFE5EAF2);
-                drawLine(graphics, "Preset: " + NovexSettings.get("performance.preset", "Recommended"), contentX, this.height / 2 - 22, 0xFFB8C7DA);
-                drawLine(graphics, "Local settings are saved in config/novex-interface.", contentX, this.height / 2 - 2, 0xFF9AA7B8);
+                line(graphics, "Your NOVEX in-game control centre", left, this.height / 2 - 44, 0xFFEAF0FA);
+                line(graphics, "Active NOVEX preset: " + NovexSettings.get("performance.preset", "Recommended"), left, this.height / 2 - 22, 0xFFB8C7DA);
+                line(graphics, "NOVEX preferences are stored separately.", left, this.height / 2, 0xFFB8C7DA);
+                line(graphics, "Bundled third-party mods and configs stay untouched.", left, this.height / 2 + 20, 0xFF9FE3B0);
             }
             case "Modules" -> {
-                drawLine(graphics, "Installed Fabric mods (discovery view)", contentX, this.height / 2 - 48, 0xFFE5EAF2);
+                line(graphics, "Installed mods", left, this.height / 2 - 51, 0xFFEAF0FA);
                 List<String> mods = NovexSettings.installedMods();
-                int start = Math.min(modScroll, Math.max(0, mods.size() - 8));
-                for (int i = start; i < Math.min(mods.size(), start + 8); i++) {
-                    drawLine(graphics, mods.get(i), contentX, this.height / 2 - 28 + (i - start) * 15, 0xFFB8C7DA);
-                }
-                drawLine(graphics, "Runtime enable/disable is not supported by Fabric Loader.", contentX, this.height / 2 + 100, 0xFFFFC27A);
+                int start = Math.min(modScroll, Math.max(0, mods.size() - 9));
+                for (int i = start; i < Math.min(mods.size(), start + 9); i++)
+                    line(graphics, mods.get(i), left, this.height / 2 - 30 + (i - start) * 14, 0xFFB8C7DA);
+                line(graphics, "Read-only discovery: existing mods remain unchanged.", left, this.height / 2 + 105, 0xFF9FE3B0);
             }
             case "Keybinds" -> {
-                drawLine(graphics, "Keybind editor integration is not implemented yet.", contentX, this.height / 2 - 34, 0xFFFFC27A);
-                drawLine(graphics, "Existing mod keybinds remain managed by Minecraft", contentX, this.height / 2 - 14, 0xFFB8C7DA);
-                drawLine(graphics, "and each mod's own settings screen.", contentX, this.height / 2 + 4, 0xFFB8C7DA);
+                line(graphics, "NOVEX keybind editor", left, this.height / 2 - 42, 0xFFEAF0FA);
+                line(graphics, "Assignment, search and conflict detection are not wired yet.", left, this.height / 2 - 18, 0xFFFFC27A);
+                line(graphics, "Third-party keybinds remain managed by Minecraft and each mod.", left, this.height / 2 + 5, 0xFFB8C7DA);
             }
             case "HUD Editor" -> {
-                drawLine(graphics, "NOVEX HUD editor is not implemented yet.", contentX, this.height / 2 - 34, 0xFFFFC27A);
-                drawLine(graphics, "Your installed HUD mods continue to work normally.", contentX, this.height / 2 - 14, 0xFFB8C7DA);
+                line(graphics, "NOVEX-owned HUD elements", left, this.height / 2 - 42, 0xFFEAF0FA);
+                line(graphics, "Layout, scale, snapping and visibility editor are not wired yet.", left, this.height / 2 - 18, 0xFFFFC27A);
+                line(graphics, "Existing HUD mods continue to use their own settings.", left, this.height / 2 + 5, 0xFF9FE3B0);
             }
             case "Profiles" -> {
-                drawLine(graphics, "Local profiles save NOVEX interface preferences.", contentX, this.height / 2 - 42, 0xFFB8C7DA);
-                drawLine(graphics, "Profile files: config/novex-interface/profiles", contentX, this.height / 2 - 20, 0xFFB8C7DA);
-                drawLine(graphics, "Use Save or Load below to manage local snapshots.", contentX, this.height / 2, 0xFFB8C7DA);
-                drawLine(graphics, "Portable export/import use config/novex-interface/exports.", contentX, this.height / 2 + 20, 0xFFB8C7DA);
+                line(graphics, "NOVEX local profiles", left, this.height / 2 - 46, 0xFFEAF0FA);
+                line(graphics, "Save and load NOVEX preference snapshots.", left, this.height / 2 - 22, 0xFFB8C7DA);
+                line(graphics, "Export/import: config/novex-interface/exports.", left, this.height / 2, 0xFFB8C7DA);
+                line(graphics, "Third-party mod configuration is not included or overwritten.", left, this.height / 2 + 22, 0xFF9FE3B0);
             }
             case "Performance" -> {
-                drawLine(graphics, "Saved preset: " + NovexSettings.get("performance.preset", "Recommended"), contentX, this.height / 2 - 42, 0xFFE5EAF2);
-                drawLine(graphics, "Recommended, Balanced, Maximum FPS, Visual Quality", contentX, this.height / 2 - 20, 0xFFB8C7DA);
-                drawLine(graphics, "Preset selection is stored locally; mod-specific", contentX, this.height / 2, 0xFFFFC27A);
-                drawLine(graphics, "Sodium/Lithium tuning still needs integration.", contentX, this.height / 2 + 18, 0xFFFFC27A);
+                line(graphics, "NOVEX preset: " + NovexSettings.get("performance.preset", "Recommended"), left, this.height / 2 - 44, 0xFFEAF0FA);
+                line(graphics, "Recommended • Balanced • Maximum FPS • Visual Quality", left, this.height / 2 - 20, 0xFFB8C7DA);
+                line(graphics, "Preset selection stores a NOVEX preference only; it does not", left, this.height / 2 + 2, 0xFFFFC27A);
+                line(graphics, "rewrite Sodium, Lithium or other installed mod settings.", left, this.height / 2 + 20, 0xFFFFC27A);
             }
         }
-        drawCentered(graphics, status, this.width / 2 + 60, this.height / 2 + 45, 0xFF9FE3B0);
+        centered(graphics, status, center, this.height / 2 + 42, 0xFF9FE3B0);
     }
 
-    private void drawLine(GuiGraphicsExtractor graphics, String text, int x, int y, int color) {
-        graphics.text(this.font, text, x, y, color, false);
-    }
-
-    private void drawCentered(GuiGraphicsExtractor graphics, String text, int centerX, int y, int color) {
-        graphics.text(this.font, text, centerX - this.font.width(text) / 2, y, color, false);
-    }
+    private void line(GuiGraphicsExtractor g, String s, int x, int y, int color) { g.text(this.font, s, x, y, color, false); }
+    private void centered(GuiGraphicsExtractor g, String s, int x, int y, int color) { g.text(this.font, s, x - this.font.width(s) / 2, y, color, false); }
 
     @Override
-    public void onClose() {
-        this.minecraft.gui.setScreen(parent);
-    }
+    public void onClose() { this.minecraft.gui.setScreen(parent); }
 }

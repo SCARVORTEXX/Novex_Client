@@ -37,6 +37,31 @@ public final class NovexControlScreen extends Screen {
                 NovexSettings.set("performance.preset", "Recommended");
                 status = "Recommended NOVEX preset saved.";
             }).bounds(centerX, actionY, 170, 22).build());
+            case "Modules" -> this.addRenderableWidget(Button.builder(
+                    Component.literal(hudEnabled() ? "Disable NOVEX HUD" : "Enable NOVEX HUD"), button -> {
+                        NovexSettings.set("hud.enabled", Boolean.toString(!hudEnabled()));
+                        status = hudEnabled() ? "NOVEX HUD enabled." : "NOVEX HUD disabled.";
+                        rebuildWidgets();
+                    }).bounds(centerX, actionY, 170, 22).build());
+            case "HUD Editor" -> {
+                this.addRenderableWidget(Button.builder(Component.literal(hudEnabled() ? "Hide HUD element" : "Show HUD element"), button -> {
+                    NovexSettings.set("hud.enabled", Boolean.toString(!hudEnabled()));
+                    status = hudEnabled() ? "NOVEX HUD element shown." : "NOVEX HUD element hidden.";
+                    rebuildWidgets();
+                }).bounds(this.width / 2 - 190, actionY, 118, 22).build());
+                this.addRenderableWidget(Button.builder(Component.literal("←"), button -> moveHud(-4, 0))
+                        .bounds(this.width / 2 - 66, actionY, 30, 22).build());
+                this.addRenderableWidget(Button.builder(Component.literal("→"), button -> moveHud(4, 0))
+                        .bounds(this.width / 2 - 32, actionY, 30, 22).build());
+                this.addRenderableWidget(Button.builder(Component.literal("↑"), button -> moveHud(0, -4))
+                        .bounds(this.width / 2 + 2, actionY, 30, 22).build());
+                this.addRenderableWidget(Button.builder(Component.literal("↓"), button -> moveHud(0, 4))
+                        .bounds(this.width / 2 + 36, actionY, 30, 22).build());
+                this.addRenderableWidget(Button.builder(Component.literal("Reset position"), button -> {
+                    NovexSettings.set("hud.x", "8"); NovexSettings.set("hud.y", "8");
+                    status = "NOVEX HUD position reset.";
+                }).bounds(this.width / 2 + 72, actionY, 112, 22).build());
+            }
             case "Profiles" -> {
                 this.addRenderableWidget(Button.builder(Component.literal("Save local"), button -> {
                     try { status = "Saved " + NovexSettings.createProfile().getFileName(); }
@@ -69,6 +94,20 @@ public final class NovexControlScreen extends Screen {
                 .bounds(this.width / 2 + 126, this.height / 2 + 94, 76, 20).build());
     }
 
+    private boolean hudEnabled() { return Boolean.parseBoolean(NovexSettings.get("hud.enabled", "true")); }
+
+    private void moveHud(int dx, int dy) {
+        int x = readInt("hud.x", 8) + dx, y = readInt("hud.y", 8) + dy;
+        NovexSettings.set("hud.x", Integer.toString(Math.max(0, Math.min(this.width - 48, x))));
+        NovexSettings.set("hud.y", Integer.toString(Math.max(0, Math.min(this.height - 24, y))));
+        status = "NOVEX HUD position: " + NovexSettings.get("hud.x", "8") + ", " + NovexSettings.get("hud.y", "8");
+    }
+
+    private int readInt(String key, int fallback) {
+        try { return Integer.parseInt(NovexSettings.get(key, Integer.toString(fallback))); }
+        catch (NumberFormatException ignored) { return fallback; }
+    }
+
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
@@ -83,22 +122,26 @@ public final class NovexControlScreen extends Screen {
                 line(graphics, "Bundled third-party mods and configs stay untouched.", left, this.height / 2 + 20, 0xFF9FE3B0);
             }
             case "Modules" -> {
-                line(graphics, "Installed mods", left, this.height / 2 - 51, 0xFFEAF0FA);
+                line(graphics, "NOVEX-owned modules", left, this.height / 2 - 51, 0xFFEAF0FA);
+                line(graphics, "NOVEX HUD: " + (hudEnabled() ? "Enabled" : "Disabled"), left, this.height / 2 - 30, 0xFFB8C7DA);
+                line(graphics, "Installed third-party mods (read-only)", left, this.height / 2 - 8, 0xFFEAF0FA);
                 List<String> mods = NovexSettings.installedMods();
-                int start = Math.min(modScroll, Math.max(0, mods.size() - 9));
-                for (int i = start; i < Math.min(mods.size(), start + 9); i++)
-                    line(graphics, mods.get(i), left, this.height / 2 - 30 + (i - start) * 14, 0xFFB8C7DA);
-                line(graphics, "Read-only discovery: existing mods remain unchanged.", left, this.height / 2 + 105, 0xFF9FE3B0);
+                int start = Math.min(modScroll, Math.max(0, mods.size() - 7));
+                for (int i = start; i < Math.min(mods.size(), start + 7); i++)
+                    line(graphics, mods.get(i), left, this.height / 2 + 12 + (i - start) * 13, 0xFFB8C7DA);
+                line(graphics, "Existing mods remain unchanged.", left, this.height / 2 + 108, 0xFF9FE3B0);
             }
             case "Keybinds" -> {
-                line(graphics, "NOVEX keybind editor", left, this.height / 2 - 42, 0xFFEAF0FA);
-                line(graphics, "Assignment, search and conflict detection are not wired yet.", left, this.height / 2 - 18, 0xFFFFC27A);
-                line(graphics, "Third-party keybinds remain managed by Minecraft and each mod.", left, this.height / 2 + 5, 0xFFB8C7DA);
+                line(graphics, "Open NOVEX Control Centre: N (default)", left, this.height / 2 - 42, 0xFFEAF0FA);
+                line(graphics, "You can rebind it in Minecraft Options → Controls.", left, this.height / 2 - 18, 0xFFB8C7DA);
+                line(graphics, "NOVEX owns this shortcut; other mod keybinds are untouched.", left, this.height / 2 + 5, 0xFF9FE3B0);
             }
             case "HUD Editor" -> {
-                line(graphics, "NOVEX-owned HUD elements", left, this.height / 2 - 42, 0xFFEAF0FA);
-                line(graphics, "Layout, scale, snapping and visibility editor are not wired yet.", left, this.height / 2 - 18, 0xFFFFC27A);
-                line(graphics, "Existing HUD mods continue to use their own settings.", left, this.height / 2 + 5, 0xFF9FE3B0);
+                line(graphics, "NOVEX-owned HUD marker", left, this.height / 2 - 52, 0xFFEAF0FA);
+                line(graphics, "Visibility: " + (hudEnabled() ? "On" : "Off"), left, this.height / 2 - 30, 0xFFB8C7DA);
+                line(graphics, "Position: " + readInt("hud.x", 8) + ", " + readInt("hud.y", 8), left, this.height / 2 - 8, 0xFFB8C7DA);
+                line(graphics, "Use the arrows below to move it; reset returns it to top-left.", left, this.height / 2 + 14, 0xFFB8C7DA);
+                line(graphics, "Only NOVEX's own HUD marker is affected.", left, this.height / 2 + 36, 0xFF9FE3B0);
             }
             case "Profiles" -> {
                 line(graphics, "NOVEX local profiles", left, this.height / 2 - 46, 0xFFEAF0FA);

@@ -3,7 +3,7 @@
   "id": "novex_interface",
   "version": "${version}",
   "name": "NOVEX Interface",
-  "description": "The in-game NOVEX control centre and NOVEX-owned HUD.",
+  "description": "The in-game NOVEX control centre for modules, keybinds, HUD, profiles and performance presets.",
   "authors": ["X1R6"],
   "contact": {
     "sources": "https://github.com/divineiroinics/Novex_Client"
@@ -16,7 +16,6 @@
   "mixins": ["novex_interface.mixins.json"],
   "depends": {
     "fabricloader": ">=${loader_version}",
-    "fabric-api": ">=0.169.0",
     "minecraft": "${minecraft_version}",
     "java": ">=25"
   }

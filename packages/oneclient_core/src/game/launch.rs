@@ -204,12 +204,11 @@ async fn start(
         tracing::warn!(cluster_id, error = %err, "failed to apply bundle java override");
     }
 
-    let cluster = if existing.stage == ClusterStage::Ready {
+    // Offline launch must validate the actual cached game files below, not
+    // trust the database's Ready flag. Older/imported profiles can have a
+    // complete local installation while their persisted stage is NotReady.
+    let cluster = if offline || existing.stage == ClusterStage::Ready {
         existing
-    } else if offline {
-        return Err(oneclient_mc::McError::OfflineCacheMissing(
-            "a fully installed Minecraft profile".into(),
-        ).into());
     } else {
         stage(LaunchStage::Downloading);
         match crate::clusters::prepare_cluster_locked(
@@ -399,7 +398,16 @@ async fn start(
                 .set_stage(cluster_id, ClusterStage::Ready)
                 .await;
         }
-        Ok(false) => {}
+        Ok(false) => {
+            // The verified cache is authoritative; repair a stale stage flag
+            // so subsequent offline launches do not get blocked.
+            if offline && cluster.stage != ClusterStage::Ready {
+                state
+                    .clusters
+                    .set_stage(cluster_id, ClusterStage::Ready)
+                    .await?;
+            }
+        }
         Err(err @ oneclient_mc::McError::NoNativesForPlatform { .. }) => {
             progress.finish();
             stage(LaunchStage::Exited);

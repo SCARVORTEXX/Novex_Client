@@ -1512,7 +1512,9 @@ pub fn get_loader_version_cached(
         return Ok(None);
     }
 
-    let manifest = metadata.get_modded(loader)?;
+    let manifest = metadata.get_modded(loader).map_err(|_| {
+        McError::OfflineCacheMissing("Minecraft loader manifest".into())
+    })?;
     Ok(resolve_loader_from_manifest(manifest, mc_version, loader_version).1)
 }
 
@@ -1573,7 +1575,9 @@ pub fn resolve_minecraft_version_cached(
     metadata: &MetadataStore,
     mc_version: &str,
 ) -> McResult<(Version, usize, bool)> {
-    let manifest = metadata.get_vanilla()?;
+    let manifest = metadata.get_vanilla().map_err(|_| {
+        McError::OfflineCacheMissing("Minecraft version manifest".into())
+    })?;
     let version_index = manifest
         .versions
         .iter()

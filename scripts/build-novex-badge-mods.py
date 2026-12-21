@@ -199,7 +199,7 @@ def main() -> int:
                 flush=True,
             )
             command = [
-                "gradle", "--no-daemon", "-p", str(MOD_DIR), "clean", "build",
+                "gradle", "--no-daemon", "--stacktrace", "-p", str(MOD_DIR), "clean", "build",
                 f"-Pminecraft_version={version}",
                 f"-Pmapping_mode={mapping_mode}",
                 f"-Ploader_version={loader}",

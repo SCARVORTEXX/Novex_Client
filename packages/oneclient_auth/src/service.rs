@@ -411,6 +411,18 @@ impl AuthService {
 
     #[tracing::instrument(level = "debug", skip(self), fields(%id))]
     pub async fn account_for_launch(&self, id: Uuid) -> AuthResult<MinecraftAccount> {
+        // Offline profiles saved by earlier builds must not bypass the sign-in
+        {
+            let store = self.store.lock().await;
+            if store
+                .get_account(id)
+                .is_some_and(MinecraftAccount::is_offline)
+                && !store.has_microsoft_account()
+            {
+                return Err(AuthError::OfflineRequiresMicrosoft);
+            }
+        }
+
         let account = match self.renew_token(id, false).await {
             Ok(account) => account,
             // A signed-out account still plays under its saved name and uuid
@@ -559,7 +571,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_offline_profile_launches_without_a_microsoft_account() {
+    async fn an_offline_profile_needs_a_microsoft_account_to_launch() {
         let account = crate::offline::offline_account("NovexOffline".to_string());
         let id = account.id;
         let mut store = CredentialsStore::default();
@@ -570,15 +582,9 @@ mod tests {
         let net = RequestClient::new(NetConfig::default()).expect("net client");
         let service = AuthService::with_store(store, net, events);
 
-        let launched_account = service
-            .default_account_for_launch()
-            .await
-            .expect("offline profile should be launchable without Microsoft")
-            .expect("offline profile should be selected as default");
+        let result = service.default_account_for_launch().await;
 
-        assert_eq!(launched_account.id, id);
-        assert!(launched_account.is_offline());
-        assert!(launched_account.access_token.is_empty());
+        assert!(matches!(result, Err(AuthError::OfflineRequiresMicrosoft)));
     }
 
     #[tokio::test]

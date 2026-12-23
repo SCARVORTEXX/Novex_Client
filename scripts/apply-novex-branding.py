@@ -98,7 +98,7 @@ if manifest.exists():
     for pattern, replacement in [
         (r'(?m)^product-name\s*=\s*"[^"]*"', 'product-name = "NOVEX Client"'),
         (r'(?m)^identifier\s*=\s*"[^"]*"', 'identifier = "org.xirx.NOVEXClient"'),
-        (r'(?m)^publisher\s*=\s*"[^"]*"', 'publisher = "XIRX"'),
+        (r'(?m)^publisher\s*=\s*"[^"]*"', 'publisher = "X1R6"'),
     ]:
         content = re.sub(pattern, replacement, content, count=1)
     manifest.write_text(content, encoding="utf-8")
@@ -155,7 +155,7 @@ for source_root in [ROOT / "packages"]:
                 r"(?i)copyright|copyright holder|license|licence|attribution|\u00a9|\(c\)|contributors",
                 value,
             ):
-                value = value.replace("Polyfrost", "XIRX")
+                value = value.replace("Polyfrost", "X1R6")
             return '"' + value + '"'
 
         updated = string_literal.sub(rebrand_literal, source)

@@ -5,6 +5,8 @@ on:
     branches: [novex/rebrand]
     paths:
       - "packages/oneclient_auth/**"
+      - "packages/oneclient_mc/**"
+      - "packages/oneclient_mc/**"
       - "packages/oneclient_net/**"
       - "packages/oneclient_common/**"
       - "Cargo.toml"
@@ -45,3 +47,6 @@ jobs:
 
       - name: Test offline-first account creation
         run: cargo test --locked -p oneclient_auth offline_
+
+      - name: Test offline Minecraft skin library
+        run: cargo test --locked -p oneclient_mc local_skin::tests

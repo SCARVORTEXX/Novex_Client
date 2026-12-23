@@ -30,7 +30,7 @@ pub use arguments::*;
 pub use download::{download_to_path, fetch_bytes_verified};
 pub use error::{McError, McResult};
 pub use install::*;
-pub use local_skin::{LocalSkin, delete_local_skin, list_local_skins, load_active_local_skin, save_local_skin, set_active_local_skin};
+pub use local_skin::{LocalSkin, delete_local_skin, list_local_skins, load_active_local_skin, load_local_skin, save_local_skin, set_active_local_skin};
 pub use manifest::MetadataStore;
 pub use profile::{
     MojangCape, MojangFullPlayerProfile, MojangPlayerProfile, MojangSkin, PlayerProfileView,

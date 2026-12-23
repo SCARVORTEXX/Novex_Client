@@ -963,6 +963,56 @@ impl Component for LocalWardrobeBody {
                 })
                 .text(if is_active { "Active" } else { "Wear" });
 
+            let export_id = skin.id.clone();
+            let export_name = skin.name.clone();
+            let mut export_status = status;
+            let export = Button::new()
+                .secondary()
+                .on_press(move |_| {
+                    let mut status = export_status;
+                    let id = export_id.clone();
+                    let name = export_name.clone();
+                    spawn(async move {
+                        match oneclient_mc::load_local_skin(account, &id).await {
+                            Ok(Some((bytes, _))) => {
+                                let safe_name: String = name
+                                    .chars()
+                                    .map(|character| {
+                                        if character.is_ascii_alphanumeric() || matches!(character, '-' | '_') {
+                                            character
+                                        } else {
+                                            '_'
+                                        }
+                                    })
+                                    .collect();
+                                let suggested_name = format!(
+                                    "{}.png",
+                                    if safe_name.trim_matches('_').is_empty() {
+                                        "novex-skin"
+                                    } else {
+                                        safe_name.trim_matches('_')
+                                    }
+                                );
+                                if let Some(handle) = rfd::AsyncFileDialog::new()
+                                    .set_title("Export Minecraft skin")
+                                    .set_file_name(&suggested_name)
+                                    .add_filter("PNG skin", &["png"])
+                                    .save_file()
+                                    .await
+                                {
+                                    match std::fs::write(handle.path(), bytes) {
+                                        Ok(()) => status.set(Some("Skin exported as PNG.".into())),
+                                        Err(err) => status.set(Some(format!("Could not export skin: {err}"))),
+                                    }
+                                }
+                            }
+                            Ok(None) => status.set(Some("That skin is no longer in your library.".into())),
+                            Err(err) => status.set(Some(err.to_string())),
+                        }
+                    });
+                })
+                .text("Export");
+
             let delete_id = skin.id.clone();
             let mut delete_skins = skins;
             let mut delete_status = status;
@@ -1002,6 +1052,7 @@ impl Component for LocalWardrobeBody {
                             .color(colors::fg_primary()),
                     )
                     .child(wear)
+                    .child(export)
                     .child(delete),
             );
         }

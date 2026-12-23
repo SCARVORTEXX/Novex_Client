@@ -3,7 +3,7 @@ name: NOVEX Nightly (Unsigned)
 
 on:
   push:
-    branches: [main, novex/rebrand]
+    branches: [main, novex/rebrand, novex/oneclient-restoration]
   pull_request:
     branches: [novex/rebrand]
   workflow_dispatch:

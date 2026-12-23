@@ -217,4 +217,47 @@ mod tests {
         bytes.resize(MAX_SKIN_BYTES + 1, 0);
         assert!(validate_skin_png(&bytes).is_err());
     }
+
+    #[tokio::test]
+    async fn local_skin_library_round_trips_and_is_account_scoped() {
+        let root = std::env::temp_dir().join(format!("novex-local-skin-test-{}", Uuid::new_v4()));
+        oneclient_common::paths::set_launcher_dir(root.clone());
+        std::fs::create_dir_all(&root).expect("create isolated test directory");
+
+        let source = root.join("source.png");
+        std::fs::write(&source, png_with_dimensions(64, 64)).expect("write test skin");
+
+        let account = Uuid::new_v4();
+        let other_account = Uuid::new_v4();
+        let classic = save_local_skin(account, &source, "Classic skin", SkinVariant::Classic)
+            .await
+            .expect("save first skin");
+        let slim = save_local_skin(account, &source, "Slim skin", SkinVariant::Slim)
+            .await
+            .expect("save second skin");
+
+        assert!(classic.active, "the first skin should become active");
+        assert!(!slim.active, "later imports must not silently replace the active skin");
+        assert!(list_local_skins(other_account).await.unwrap().is_empty());
+
+        set_active_local_skin(account, &slim.id).await.unwrap();
+        let (bytes, variant) = load_active_local_skin(account)
+            .await
+            .unwrap()
+            .expect("active skin should load");
+        assert_eq!(variant, SkinVariant::Slim);
+        assert!(validate_skin_png(&bytes).is_ok());
+
+        delete_local_skin(account, &classic.id).await.unwrap();
+        let remaining = list_local_skins(account).await.unwrap();
+        assert_eq!(remaining.len(), 1);
+        assert_eq!(remaining[0].id, slim.id);
+        assert!(remaining[0].active);
+
+        delete_local_skin(account, &slim.id).await.unwrap();
+        assert!(list_local_skins(account).await.unwrap().is_empty());
+        assert!(load_active_local_skin(account).await.unwrap().is_none());
+
+        let _ = std::fs::remove_dir_all(root);
+    }
 }

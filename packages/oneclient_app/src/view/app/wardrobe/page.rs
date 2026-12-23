@@ -923,7 +923,7 @@ impl Component for LocalWardrobeBody {
                                 Ok(items) => skins.set(items),
                                 Err(err) => status.set(Some(err.to_string())),
                             }
-                            status.set(Some("Skin imported into this offline account.".into()));
+                            status.set(Some("Skin imported into your Novex account.".into()));
                             invalidate_local_skin_query().await;
                         }
                         Err(err) => status.set(Some(err.to_string())),
@@ -954,7 +954,7 @@ impl Component for LocalWardrobeBody {
                                     Ok(items) => skins.set(items),
                                     Err(err) => status.set(Some(err.to_string())),
                                 }
-                                status.set(Some("Active offline skin updated.".into()));
+                                status.set(Some("Active skin updated.".into()));
                                 invalidate_local_skin_query().await;
                             }
                             Err(err) => status.set(Some(err.to_string())),
@@ -1021,7 +1021,7 @@ impl Component for LocalWardrobeBody {
             )
             .child(
                 label()
-                    .text("Offline skin library")
+                    .text("Custom skin library")
                     .font_size(text_size(14.))
                     .font_weight(FontWeight::MEDIUM)
                     .color(colors::fg_primary()),
@@ -1052,7 +1052,7 @@ impl Component for LocalWardrobeBody {
             .child(
                 label()
                     .text(status.read().clone().unwrap_or_else(|| {
-                        if *loaded.read() { "Your local skins".into() } else { "Loading local skins…".into() }
+                        if *loaded.read() { "Your custom skins".into() } else { "Loading local skins…".into() }
                     }))
                     .font_size(text_size(12.))
                     .color(colors::fg_secondary()),

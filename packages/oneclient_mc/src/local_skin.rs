@@ -59,15 +59,12 @@ async fn write_index(account: Uuid, skins: &[LocalSkin]) -> McResult<()> {
 }
 
 fn validate_skin_png(bytes: &[u8]) -> McResult<()> {
-    const SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
     if bytes.len() > MAX_SKIN_BYTES {
         return Err(McError::Minecraft("skin PNG exceeds the 2 MiB limit".into()));
     }
-    if bytes.len() < 24 || &bytes[..8] != SIGNATURE || &bytes[12..16] != b"IHDR" {
-        return Err(McError::Minecraft("file is not a valid PNG skin image".into()));
-    }
-    let width = u32::from_be_bytes(bytes[16..20].try_into().expect("four bytes"));
-    let height = u32::from_be_bytes(bytes[20..24].try_into().expect("four bytes"));
+    let image = image::load_from_memory_with_format(bytes, image::ImageFormat::Png)
+        .map_err(|err| McError::Minecraft(format!("invalid skin PNG: {err}")))?;
+    let (width, height) = image::GenericImageView::dimensions(&image);
     if width != 64 || !matches!(height, 32 | 64) {
         return Err(McError::Minecraft(format!(
             "skin dimensions must be 64x64 or 64x32, got {width}x{height}"
@@ -147,13 +144,12 @@ mod tests {
     use super::*;
 
     fn png_with_dimensions(width: u32, height: u32) -> Vec<u8> {
-        let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
-        bytes.extend_from_slice(&13_u32.to_be_bytes());
-        bytes.extend_from_slice(b"IHDR");
-        bytes.extend_from_slice(&width.to_be_bytes());
-        bytes.extend_from_slice(&height.to_be_bytes());
-        bytes.extend_from_slice(&[8, 6, 0, 0, 0]);
-        bytes
+        let image = image::RgbaImage::new(width, height);
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::ImageRgba8(image)
+            .write_to(&mut bytes, image::ImageFormat::Png)
+            .expect("encode test PNG");
+        bytes.into_inner()
     }
 
     #[test]

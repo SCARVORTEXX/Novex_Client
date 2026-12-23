@@ -4,7 +4,7 @@
 
 # NOVEX Client
 
-NOVEX Client is an open-source Minecraft client and launcher maintained and branded by XIRX. It preserves the original launcher experience while bringing together a collection of packaged and pre-configured mods in one application.
+NOVEX Client is an open-source Minecraft client and launcher maintained and branded by X1R6. It preserves the original launcher experience while bringing together a collection of packaged and pre-configured mods in one application.
 
 </div>
 
@@ -64,4 +64,4 @@ Versions and release notes come from Knope change files in [`.changeset/`](./.ch
 
 ## Original project and license
 
-NOVEX Client is a fork of [OneLauncher / OneClient](https://github.com/Polyfrost/OneLauncher), originally developed by Polyfrost and contributors. The original project is licensed under the **GNU General Public License v3.0**. Original copyright notices, author credits, and license terms remain applicable to their respective code. NOVEX branding is maintained separately by XIRX.
+NOVEX Client is a fork of [OneLauncher / OneClient](https://github.com/Polyfrost/OneLauncher), originally developed by Polyfrost and contributors. The original project is licensed under the **GNU General Public License v3.0**. Original copyright notices, author credits, and license terms remain applicable to their respective code. NOVEX branding is maintained separately by X1R6.

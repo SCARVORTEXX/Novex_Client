@@ -785,10 +785,6 @@ impl Component for Wardrobe {
         let account = try_default_account(&current);
 
         let body = match account {
-            Some(account) if account.is_microsoft() => WardrobeBody {
-                account: account.id,
-            }
-            .into_element(),
             Some(account) => LocalWardrobeBody {
                 account: account.id,
             }
@@ -1032,7 +1028,7 @@ impl Component for LocalWardrobeBody {
             )
             .child(
                 label()
-                    .text("Import PNG skins for this offline account. The selected skin is used by Novex player previews; in-game multiplayer skin distribution is a separate integration.")
+                    .text("Import PNG skins for this Novex account. Your selected skin is used in Novex player previews. In-game skin rendering and sharing with other players are separate integrations.")
                     .width(Size::fill())
                     .font_size(text_size(12.))
                     .color(colors::fg_secondary()),

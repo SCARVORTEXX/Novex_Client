@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use bytes::Bytes;
 use freya::prelude::*;
-use freya::query::{Query, QueryCapability, UseQuery, use_query};
+use freya::query::{QueriesStorage, Query, QueryCapability, UseQuery, use_query};
 use oneclient_core::LauncherError;
 use uuid::Uuid;
 
@@ -72,4 +72,9 @@ fn java_string_hash(s: &str) -> i32 {
         h = h.wrapping_mul(31).wrapping_add(c as i32);
     }
     h
+}
+
+
+pub async fn invalidate_local_skin_query() {
+    QueriesStorage::<LocalSkinQuery>::invalidate_all().await;
 }

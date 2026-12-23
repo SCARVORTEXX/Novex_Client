@@ -1,6 +1,8 @@
 name: Verify NOVEX Updater Signing Keys
 
 on:
+  push:
+    branches: [novex/oneclient-restoration]
   workflow_dispatch:
 
 permissions:

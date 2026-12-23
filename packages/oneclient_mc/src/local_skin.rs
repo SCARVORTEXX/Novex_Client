@@ -36,11 +36,14 @@ fn index_path(account: Uuid) -> McResult<PathBuf> {
 
 async fn read_index(account: Uuid) -> McResult<Vec<LocalSkin>> {
     let path = index_path(account)?;
-    match polyio::read(&path).await {
-        Ok(bytes) => serde_json::from_slice(&bytes)
-            .map_err(|err| McError::Minecraft(format!("invalid local skin index: {err}"))),
-        Err(_) => Ok(Vec::new()),
+    if !path.exists() {
+        return Ok(Vec::new());
     }
+    let bytes = polyio::read(&path)
+        .await
+        .map_err(|err| McError::Minecraft(format!("could not read local skin index: {err}")))?;
+    serde_json::from_slice(&bytes)
+        .map_err(|err| McError::Minecraft(format!("invalid local skin index: {err}")))
 }
 
 async fn write_index(account: Uuid, skins: &[LocalSkin]) -> McResult<()> {
@@ -132,7 +135,12 @@ pub async fn delete_local_skin(account: Uuid, skin_id: &str) -> McResult<()> {
     };
     let skin = skins.remove(index);
     write_index(account, &skins).await?;
-    let path = account_dir(account)?.join(skin.file_name);
+    let expected_file_name = format!("{}.png", Uuid::parse_str(&skin.id)
+        .map_err(|_| McError::Minecraft("local skin index contains an invalid ID".into()))?);
+    if skin.file_name != expected_file_name {
+        return Err(McError::Minecraft("local skin index contains an unsafe file name".into()));
+    }
+    let path = account_dir(account)?.join(expected_file_name);
     if path.exists() {
         std::fs::remove_file(path).map_err(|err| McError::Minecraft(err.to_string()))?;
     }

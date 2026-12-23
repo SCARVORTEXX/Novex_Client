@@ -53,7 +53,11 @@ impl Component for OnboardingAccount {
                         .width(Size::fill())
                         .spacing(14.)
                         .child(
-                            sign_in_card(msa.pending, msa.error.clone(), move |_| start.start()),
+                            label()
+                                .text("Use an offline account")
+                                .font_size(text_size(16.))
+                                .font_weight(FontWeight::SEMI_BOLD)
+                                .color(colors::fg_primary()),
                         )
                         .child(
                             TextInput::new(offline_username)
@@ -61,7 +65,7 @@ impl Component for OnboardingAccount {
                         )
                         .child(
                             Button::new()
-                                .secondary()
+                                .primary()
                                 .large()
                                 .enabled(!offline_pending && !offline_name.peek().trim().is_empty())
                                 .on_press(move |_| {
@@ -75,6 +79,15 @@ impl Component for OnboardingAccount {
                                 } else {
                                     "Continue Offline"
                                 }),
+                        )
+                        .child(
+                            label()
+                                .text("Or sign in with Microsoft")
+                                .font_size(text_size(12.))
+                                .color(colors::fg_secondary()),
+                        )
+                        .child(
+                            sign_in_card(msa.pending, msa.error.clone(), move |_| start.start()),
                         )
                         .maybe_child(offline_error.map(|message| {
                             label()

@@ -244,6 +244,11 @@ pub fn profiles_cache_dir() -> PathsResult<PathBuf> {
     Ok(caches_dir()?.join("profiles"))
 }
 
+/// Persistent user-created Minecraft skins, grouped by local account UUID.
+pub fn local_skins_dir() -> PathsResult<PathBuf> {
+    Ok(data_dir()?.join("skins"))
+}
+
 pub fn versions_dir() -> PathsResult<PathBuf> {
     Ok(data_dir()?.join("metadata").join("versions"))
 }

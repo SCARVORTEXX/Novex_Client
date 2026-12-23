@@ -283,6 +283,14 @@ mod tests {
         assert!(!slim.active, "later imports must not silently replace the active skin");
         assert!(list_local_skins(other_account).await.unwrap().is_empty());
 
+        let (classic_bytes, classic_variant) = load_local_skin(account, &classic.id)
+            .await
+            .unwrap()
+            .expect("individual skin should load by ID");
+        assert_eq!(classic_variant, SkinVariant::Classic);
+        assert!(validate_skin_png(&classic_bytes).is_ok());
+        assert!(load_local_skin(other_account, &classic.id).await.unwrap().is_none());
+
         set_active_local_skin(account, &slim.id).await.unwrap();
         let (bytes, variant) = load_active_local_skin(account)
             .await

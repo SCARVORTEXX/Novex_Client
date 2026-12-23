@@ -175,21 +175,39 @@ pub async fn set_active_local_skin(account: Uuid, skin_id: &str) -> McResult<()>
     write_index(account, &skins).await
 }
 
-/// Load the active local skin bytes for the Minecraft preview/render pipeline.
-pub async fn load_active_local_skin(
-    account: Uuid,
-) -> McResult<Option<(Vec<u8>, SkinVariant)>> {
-    let _guard = LOCAL_SKIN_LOCK.lock().await;
-    let Some(skin) = read_index(account).await?.into_iter().find(|skin| skin.active) else {
-        return Ok(None);
-    };
-    let expected_file_name = expected_skin_file_name(&skin)?;
+async fn read_skin_file(account: Uuid, skin: &LocalSkin) -> McResult<(Vec<u8>, SkinVariant)> {
+    let expected_file_name = expected_skin_file_name(skin)?;
     let path = account_dir(account)?.join(expected_file_name);
     let bytes = polyio::read(&path)
         .await
         .map_err(|err| McError::Minecraft(format!("could not read local skin file: {err}")))?;
     validate_skin_png(&bytes)?;
-    Ok(Some((bytes, skin.variant)))
+    Ok((bytes, skin.variant.clone()))
+}
+
+/// Load one saved skin by its account-scoped library ID.
+pub async fn load_local_skin(
+    account: Uuid,
+    skin_id: &str,
+) -> McResult<Option<(Vec<u8>, SkinVariant)>> {
+    let _guard = LOCAL_SKIN_LOCK.lock().await;
+    let skins = read_index(account).await?;
+    let Some(skin) = skins.iter().find(|skin| skin.id == skin_id) else {
+        return Ok(None);
+    };
+    read_skin_file(account, skin).await.map(Some)
+}
+
+/// Load the active local skin bytes for the Minecraft preview/render pipeline.
+pub async fn load_active_local_skin(
+    account: Uuid,
+) -> McResult<Option<(Vec<u8>, SkinVariant)>> {
+    let _guard = LOCAL_SKIN_LOCK.lock().await;
+    let skins = read_index(account).await?;
+    let Some(skin) = skins.iter().find(|skin| skin.active) else {
+        return Ok(None);
+    };
+    read_skin_file(account, skin).await.map(Some)
 }
 
 #[cfg(test)]

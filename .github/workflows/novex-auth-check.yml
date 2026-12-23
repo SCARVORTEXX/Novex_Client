@@ -6,7 +6,6 @@ on:
     paths:
       - "packages/oneclient_auth/**"
       - "packages/oneclient_mc/**"
-      - "packages/oneclient_mc/**"
       - "packages/oneclient_net/**"
       - "packages/oneclient_common/**"
       - "Cargo.toml"
@@ -16,6 +15,7 @@ on:
   pull_request:
     paths:
       - "packages/oneclient_auth/**"
+      - "packages/oneclient_mc/**"
       - "packages/oneclient_net/**"
       - "packages/oneclient_common/**"
       - "Cargo.toml"

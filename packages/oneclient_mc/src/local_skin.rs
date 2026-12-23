@@ -62,6 +62,20 @@ async fn write_index(account: Uuid, skins: &[LocalSkin]) -> McResult<()> {
         .map_err(|err| McError::Minecraft(err.to_string()))
 }
 
+fn expected_skin_file_name(skin: &LocalSkin) -> McResult<String> {
+    let expected = format!(
+        "{}.png",
+        Uuid::parse_str(&skin.id)
+            .map_err(|_| McError::Minecraft("local skin index contains an invalid ID".into()))?
+    );
+    if skin.file_name != expected {
+        return Err(McError::Minecraft(
+            "local skin index contains an unsafe file name".into(),
+        ));
+    }
+    Ok(expected)
+}
+
 fn validate_skin_png(bytes: &[u8]) -> McResult<()> {
     if bytes.len() > MAX_SKIN_BYTES {
         return Err(McError::Minecraft("skin PNG exceeds the 2 MiB limit".into()));
@@ -136,15 +150,11 @@ pub async fn delete_local_skin(account: Uuid, skin_id: &str) -> McResult<()> {
         return Err(McError::Minecraft("local skin was not found".into()));
     };
     let skin = skins.remove(index);
+    let expected_file_name = expected_skin_file_name(&skin)?;
     if skin.active && let Some(next) = skins.first_mut() {
         next.active = true;
     }
     write_index(account, &skins).await?;
-    let expected_file_name = format!("{}.png", Uuid::parse_str(&skin.id)
-        .map_err(|_| McError::Minecraft("local skin index contains an invalid ID".into()))?);
-    if skin.file_name != expected_file_name {
-        return Err(McError::Minecraft("local skin index contains an unsafe file name".into()));
-    }
     let path = account_dir(account)?.join(expected_file_name);
     if path.exists() {
         std::fs::remove_file(path).map_err(|err| McError::Minecraft(err.to_string()))?;
@@ -173,11 +183,7 @@ pub async fn load_active_local_skin(
     let Some(skin) = read_index(account).await?.into_iter().find(|skin| skin.active) else {
         return Ok(None);
     };
-    let expected_file_name = format!("{}.png", Uuid::parse_str(&skin.id)
-        .map_err(|_| McError::Minecraft("local skin index contains an invalid ID".into()))?);
-    if skin.file_name != expected_file_name {
-        return Err(McError::Minecraft("local skin index contains an unsafe file name".into()));
-    }
+    let expected_file_name = expected_skin_file_name(&skin)?;
     let path = account_dir(account)?.join(expected_file_name);
     let bytes = polyio::read(&path)
         .await
@@ -216,6 +222,25 @@ mod tests {
         let mut bytes = png_with_dimensions(64, 64);
         bytes.resize(MAX_SKIN_BYTES + 1, 0);
         assert!(validate_skin_png(&bytes).is_err());
+    }
+
+    #[test]
+    fn rejects_unsafe_skin_index_paths() {
+        let id = Uuid::new_v4();
+        let skin = LocalSkin {
+            id: id.to_string(),
+            name: "Unsafe".into(),
+            variant: SkinVariant::Classic,
+            file_name: "../outside.png".into(),
+            active: true,
+        };
+        assert!(expected_skin_file_name(&skin).is_err());
+
+        let safe = LocalSkin {
+            file_name: format!("{id}.png"),
+            ..skin
+        };
+        assert_eq!(expected_skin_file_name(&safe).unwrap(), format!("{id}.png"));
     }
 
     #[tokio::test]

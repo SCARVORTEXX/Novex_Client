@@ -2,7 +2,7 @@ name: NOVEX Auth Integration Check
 
 on:
   push:
-    branches: [novex/rebrand]
+    branches: [novex/rebrand, novex/oneclient-restoration]
     paths:
       - "packages/oneclient_auth/**"
       - "packages/oneclient_mc/**"

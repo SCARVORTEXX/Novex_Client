@@ -22,6 +22,7 @@ pub struct LocalSkin {
     pub name: String,
     pub variant: SkinVariant,
     pub file_name: String,
+    pub active: bool,
 }
 
 fn account_dir(account: Uuid) -> McResult<PathBuf> {
@@ -111,6 +112,7 @@ pub async fn save_local_skin(
         name: name.to_string(),
         variant,
         file_name,
+        active: skins.is_empty(),
     };
     skins.push(skin.clone());
     if let Err(err) = write_index(account, &skins).await {
@@ -134,6 +136,9 @@ pub async fn delete_local_skin(account: Uuid, skin_id: &str) -> McResult<()> {
         return Err(McError::Minecraft("local skin was not found".into()));
     };
     let skin = skins.remove(index);
+    if skin.active && let Some(next) = skins.first_mut() {
+        next.active = true;
+    }
     write_index(account, &skins).await?;
     let expected_file_name = format!("{}.png", Uuid::parse_str(&skin.id)
         .map_err(|_| McError::Minecraft("local skin index contains an invalid ID".into()))?);
@@ -145,6 +150,40 @@ pub async fn delete_local_skin(account: Uuid, skin_id: &str) -> McResult<()> {
         std::fs::remove_file(path).map_err(|err| McError::Minecraft(err.to_string()))?;
     }
     Ok(())
+}
+
+/// Mark one saved skin as the active appearance for this local account.
+pub async fn set_active_local_skin(account: Uuid, skin_id: &str) -> McResult<()> {
+    let _guard = LOCAL_SKIN_LOCK.lock().await;
+    let mut skins = read_index(account).await?;
+    if !skins.iter().any(|skin| skin.id == skin_id) {
+        return Err(McError::Minecraft("local skin was not found".into()));
+    }
+    for skin in &mut skins {
+        skin.active = skin.id == skin_id;
+    }
+    write_index(account, &skins).await
+}
+
+/// Load the active local skin bytes for the Minecraft preview/render pipeline.
+pub async fn load_active_local_skin(
+    account: Uuid,
+) -> McResult<Option<(Vec<u8>, SkinVariant)>> {
+    let _guard = LOCAL_SKIN_LOCK.lock().await;
+    let Some(skin) = read_index(account).await?.into_iter().find(|skin| skin.active) else {
+        return Ok(None);
+    };
+    let expected_file_name = format!("{}.png", Uuid::parse_str(&skin.id)
+        .map_err(|_| McError::Minecraft("local skin index contains an invalid ID".into()))?);
+    if skin.file_name != expected_file_name {
+        return Err(McError::Minecraft("local skin index contains an unsafe file name".into()));
+    }
+    let path = account_dir(account)?.join(expected_file_name);
+    let bytes = polyio::read(&path)
+        .await
+        .map_err(|err| McError::Minecraft(format!("could not read local skin file: {err}")))?;
+    validate_skin_png(&bytes)?;
+    Ok(Some((bytes, skin.variant)))
 }
 
 #[cfg(test)]

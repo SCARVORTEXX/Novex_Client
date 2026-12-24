@@ -82,6 +82,10 @@ fn validate_skin_index(skins: &[LocalSkin]) -> McResult<()> {
 }
 
 async fn write_index(account: Uuid, skins: &[LocalSkin]) -> McResult<()> {
+    // Never persist malformed state, even if a future caller bypasses the
+    // validation performed while reading or mutating the library.
+    validate_skin_index(skins)?;
+
     let path = index_path(account)?;
     let parent = path.parent().ok_or_else(|| {
         McError::Minecraft("local skin index has no parent directory".into())
@@ -95,9 +99,12 @@ async fn write_index(account: Uuid, skins: &[LocalSkin]) -> McResult<()> {
     // Keep the last valid index if the process exits while persisting changes.
     // The temporary file lives beside the index so rename stays on one volume.
     let temporary = parent.join("index.json.tmp");
-    polyio::write(&temporary, &bytes)
-        .await
-        .map_err(|err| McError::Minecraft(format!("could not stage local skin index: {err}")))?;
+    if let Err(err) = polyio::write(&temporary, &bytes).await {
+        let _ = std::fs::remove_file(&temporary);
+        return Err(McError::Minecraft(format!(
+            "could not stage local skin index: {err}"
+        )));
+    }
     if let Err(err) = std::fs::rename(&temporary, &path) {
         let _ = std::fs::remove_file(&temporary);
         return Err(McError::Minecraft(format!(

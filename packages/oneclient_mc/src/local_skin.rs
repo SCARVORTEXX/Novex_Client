@@ -291,6 +291,18 @@ mod tests {
     }
 
     #[test]
+    fn rejects_oversized_png_dimensions_before_decoding() {
+        let mut header = vec![0u8; 24];
+        header[..8].copy_from_slice(b"\\x89PNG\\r\\n\\x1a\\n");
+        header[12..16].copy_from_slice(b"IHDR");
+        header[16..20].copy_from_slice(&u32::MAX.to_be_bytes());
+        header[20..24].copy_from_slice(&u32::MAX.to_be_bytes());
+
+        let error = validate_skin_png(&header).expect_err("oversized dimensions must be rejected");
+        assert!(error.to_string().contains("64x64 or 64x32"));
+    }
+
+    #[test]
     fn rejects_malformed_skin_indexes() {
         let id = Uuid::new_v4().to_string();
         let first = LocalSkin {

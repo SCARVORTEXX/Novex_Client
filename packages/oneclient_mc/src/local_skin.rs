@@ -43,8 +43,40 @@ async fn read_index(account: Uuid) -> McResult<Vec<LocalSkin>> {
     let bytes = polyio::read(&path)
         .await
         .map_err(|err| McError::Minecraft(format!("could not read local skin index: {err}")))?;
-    serde_json::from_slice(&bytes)
-        .map_err(|err| McError::Minecraft(format!("invalid local skin index: {err}")))
+    let skins: Vec<LocalSkin> = serde_json::from_slice(&bytes)
+        .map_err(|err| McError::Minecraft(format!("invalid local skin index: {err}")))?;
+    validate_skin_index(&skins)?;
+    Ok(skins)
+}
+
+fn validate_skin_index(skins: &[LocalSkin]) -> McResult<()> {
+    let mut ids = std::collections::HashSet::with_capacity(skins.len());
+    let mut active_count = 0usize;
+
+    for skin in skins {
+        expected_skin_file_name(skin)?;
+        if !ids.insert(skin.id.as_str()) {
+            return Err(McError::Minecraft(
+                "local skin index contains duplicate IDs".into(),
+            ));
+        }
+        if skin.name.trim().is_empty()
+            || skin.name.chars().count() > MAX_SKIN_NAME_CHARS
+        {
+            return Err(McError::Minecraft(
+                "local skin index contains an invalid skin name".into(),
+            ));
+        }
+        active_count += usize::from(skin.active);
+    }
+
+    if active_count > 1 {
+        return Err(McError::Minecraft(
+            "local skin index contains more than one active skin".into(),
+        ));
+    }
+
+    Ok(())
 }
 
 async fn write_index(account: Uuid, skins: &[LocalSkin]) -> McResult<()> {
@@ -221,6 +253,41 @@ mod tests {
             .write_to(&mut bytes, image::ImageFormat::Png)
             .expect("encode test PNG");
         bytes.into_inner()
+    }
+
+    #[test]
+    fn rejects_malformed_skin_indexes() {
+        let id = Uuid::new_v4().to_string();
+        let first = LocalSkin {
+            id: id.clone(),
+            name: "First".into(),
+            variant: SkinVariant::Classic,
+            file_name: format!("{id}.png"),
+            active: true,
+        };
+        let second_id = Uuid::new_v4().to_string();
+        let second = LocalSkin {
+            id: second_id.clone(),
+            name: "Second".into(),
+            variant: SkinVariant::Slim,
+            file_name: format!("{second_id}.png"),
+            active: true,
+        };
+
+        assert!(validate_skin_index(&[first.clone(), first.clone()]).is_err());
+        assert!(validate_skin_index(&[first.clone(), second]).is_err());
+
+        let invalid_name = LocalSkin {
+            name: " ".into(),
+            ..first.clone()
+        };
+        assert!(validate_skin_index(&[invalid_name]).is_err());
+
+        let invalid_path = LocalSkin {
+            file_name: "../skin.png".into(),
+            ..first
+        };
+        assert!(validate_skin_index(&[invalid_path]).is_err());
     }
 
     #[test]

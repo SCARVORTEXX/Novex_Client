@@ -91,9 +91,20 @@ async fn write_index(account: Uuid, skins: &[LocalSkin]) -> McResult<()> {
         .map_err(|err| McError::Minecraft(err.to_string()))?;
     let bytes = serde_json::to_vec_pretty(skins)
         .map_err(|err| McError::Minecraft(err.to_string()))?;
-    polyio::write(&path, &bytes)
+
+    // Keep the last valid index if the process exits while persisting changes.
+    // The temporary file lives beside the index so rename stays on one volume.
+    let temporary = parent.join("index.json.tmp");
+    polyio::write(&temporary, &bytes)
         .await
-        .map_err(|err| McError::Minecraft(err.to_string()))
+        .map_err(|err| McError::Minecraft(format!("could not stage local skin index: {err}")))?;
+    if let Err(err) = std::fs::rename(&temporary, &path) {
+        let _ = std::fs::remove_file(&temporary);
+        return Err(McError::Minecraft(format!(
+            "could not commit local skin index: {err}"
+        )));
+    }
+    Ok(())
 }
 
 fn expected_skin_file_name(skin: &LocalSkin) -> McResult<String> {

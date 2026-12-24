@@ -310,6 +310,35 @@ mod tests {
         assert!(validate_skin_index(&[invalid_path]).is_err());
     }
 
+    #[tokio::test]
+    async fn invalid_index_write_preserves_the_last_valid_library() {
+        let root = std::env::temp_dir().join(format!("novex-local-skin-index-{}", Uuid::new_v4()));
+        oneclient_common::paths::set_launcher_dir(root.clone());
+
+        let account = Uuid::new_v4();
+        let id = Uuid::new_v4().to_string();
+        let valid = LocalSkin {
+            id: id.clone(),
+            name: "Valid skin".into(),
+            variant: SkinVariant::Classic,
+            file_name: format!("{id}.png"),
+            active: true,
+        };
+        write_index(account, &[valid.clone()])
+            .await
+            .expect("write initial valid index");
+
+        let invalid = LocalSkin {
+            file_name: "../escape.png".into(),
+            ..valid.clone()
+        };
+        assert!(write_index(account, &[invalid]).await.is_err());
+
+        let reloaded = read_index(account).await.expect("read preserved index");
+        assert_eq!(reloaded, vec![valid]);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
     #[test]
     fn accepts_supported_skin_dimensions() {
         assert!(validate_skin_png(&png_with_dimensions(64, 64)).is_ok());

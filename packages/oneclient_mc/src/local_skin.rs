@@ -266,6 +266,10 @@ pub async fn load_active_local_skin(
 mod tests {
     use super::*;
 
+    // The launcher directory is process-global; serialize tests that redirect it.
+    static TEST_LOCK: LazyLock<tokio::sync::Mutex<()>> =
+        LazyLock::new(|| tokio::sync::Mutex::new(()));
+
     fn png_with_dimensions(width: u32, height: u32) -> Vec<u8> {
         let image = image::RgbaImage::new(width, height);
         let mut bytes = std::io::Cursor::new(Vec::new());
@@ -312,6 +316,7 @@ mod tests {
 
     #[tokio::test]
     async fn invalid_index_write_preserves_the_last_valid_library() {
+        let _test_guard = TEST_LOCK.lock().await;
         let root = std::env::temp_dir().join(format!("novex-local-skin-index-{}", Uuid::new_v4()));
         oneclient_common::paths::set_launcher_dir(root.clone());
 
@@ -379,6 +384,7 @@ mod tests {
 
     #[tokio::test]
     async fn local_skin_library_round_trips_and_is_account_scoped() {
+        let _test_guard = TEST_LOCK.lock().await;
         let root = std::env::temp_dir().join(format!("novex-local-skin-test-{}", Uuid::new_v4()));
         oneclient_common::paths::set_launcher_dir(root.clone());
         std::fs::create_dir_all(&root).expect("create isolated test directory");

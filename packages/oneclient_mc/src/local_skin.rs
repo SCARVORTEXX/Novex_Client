@@ -67,7 +67,9 @@ fn validate_skin_index(skins: &[LocalSkin]) -> McResult<()> {
                 "local skin index contains an invalid skin name".into(),
             ));
         }
-        active_count += usize::from(skin.active);
+        if skin.active {
+            active_count += 1;
+        }
     }
 
     if active_count > 1 {

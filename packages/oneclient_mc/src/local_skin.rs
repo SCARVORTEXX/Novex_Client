@@ -129,17 +129,28 @@ fn expected_skin_file_name(skin: &LocalSkin) -> McResult<String> {
 }
 
 fn validate_skin_png(bytes: &[u8]) -> McResult<()> {
+    // Reject oversized input before decoding so an arbitrary PNG cannot force
+    // an unbounded read or image allocation in the launcher process.
     if bytes.len() > MAX_SKIN_BYTES {
         return Err(McError::Minecraft("skin PNG exceeds the 2 MiB limit".into()));
     }
-    let image = image::load_from_memory_with_format(bytes, image::ImageFormat::Png)
-        .map_err(|err| McError::Minecraft(format!("invalid skin PNG: {err}")))?;
-    let (width, height) = image::GenericImageView::dimensions(&image);
+    const PNG_SIGNATURE: &[u8; 8] = b"\\x89PNG\\r\\n\\x1a\\n";
+    if bytes.len() < 24 || &bytes[..8] != PNG_SIGNATURE || &bytes[12..16] != b"IHDR" {
+        return Err(McError::Minecraft("invalid skin PNG: missing PNG header".into()));
+    }
+
+    // Check dimensions from IHDR before invoking the decoder. A tiny crafted
+    // PNG can otherwise advertise enormous dimensions and exhaust memory.
+    let width = u32::from_be_bytes(bytes[16..20].try_into().expect("four-byte width"));
+    let height = u32::from_be_bytes(bytes[20..24].try_into().expect("four-byte height"));
     if width != 64 || !matches!(height, 32 | 64) {
         return Err(McError::Minecraft(format!(
             "skin dimensions must be 64x64 or 64x32, got {width}x{height}"
         )));
     }
+
+    image::load_from_memory_with_format(bytes, image::ImageFormat::Png)
+        .map_err(|err| McError::Minecraft(format!("invalid skin PNG: {err}")))?;
     Ok(())
 }
 

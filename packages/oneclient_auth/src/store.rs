@@ -85,8 +85,15 @@ impl CredentialsStore {
         &mut self,
         username: String,
     ) -> AuthResult<MinecraftAccount> {
+        let previous_default = self.default_user;
         let account = self.insert_offline_account(username)?;
-        self.save().await?;
+        if let Err(error) = self.save().await {
+            // Account creation is transactional: a failed disk write must not
+            // leave a profile visible in memory that disappears on restart.
+            self.users.remove(&account.id);
+            self.default_user = previous_default;
+            return Err(error);
+        }
         Ok(account)
     }
 

@@ -167,6 +167,14 @@ pub async fn save_local_skin(
             "skin name must contain 1-{MAX_SKIN_NAME_CHARS} characters"
         )));
     }
+    // Check the file size before reading it into memory. Validation after the
+    // read is still required because the file could change between these calls.
+    let metadata = tokio::fs::metadata(source)
+        .await
+        .map_err(|err| McError::Minecraft(format!("could not inspect skin file: {err}")))?;
+    if metadata.len() > MAX_SKIN_BYTES as u64 {
+        return Err(McError::Minecraft("skin PNG exceeds the 2 MiB limit".into()));
+    }
     let bytes = polyio::read(source)
         .await
         .map_err(|err| McError::Minecraft(format!("could not read skin file: {err}")))?;

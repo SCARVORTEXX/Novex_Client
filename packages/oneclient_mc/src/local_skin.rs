@@ -134,7 +134,7 @@ fn validate_skin_png(bytes: &[u8]) -> McResult<()> {
     if bytes.len() > MAX_SKIN_BYTES {
         return Err(McError::Minecraft("skin PNG exceeds the 2 MiB limit".into()));
     }
-    const PNG_SIGNATURE: &[u8; 8] = b"\\x89PNG\\r\\n\\x1a\\n";
+    const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
     if bytes.len() < 24 || &bytes[..8] != PNG_SIGNATURE || &bytes[12..16] != b"IHDR" {
         return Err(McError::Minecraft("invalid skin PNG: missing PNG header".into()));
     }
@@ -293,7 +293,7 @@ mod tests {
     #[test]
     fn rejects_oversized_png_dimensions_before_decoding() {
         let mut header = vec![0u8; 24];
-        header[..8].copy_from_slice(b"\\x89PNG\\r\\n\\x1a\\n");
+        header[..8].copy_from_slice(b"\x89PNG\r\n\x1a\n");
         header[12..16].copy_from_slice(b"IHDR");
         header[16..20].copy_from_slice(&u32::MAX.to_be_bytes());
         header[20..24].copy_from_slice(&u32::MAX.to_be_bytes());

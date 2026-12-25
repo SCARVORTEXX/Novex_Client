@@ -10,7 +10,7 @@ NOVEX Client is an open-source Minecraft client and launcher maintained and bran
 
 ## Installing
 
-The current release target is **Windows (x86_64)**. Installers will be published on the [GitHub Releases page](https://github.com/divineiroinics/Novex_Client/releases) when a signed release has been configured and built.
+The current release target is **Windows (x86_64)**. Installers will be published on the [GitHub Releases page](https://github.com/SCARVORTEXX/Novex_Client/releases) when a signed release has been configured and built.
 
 macOS and Linux release installers are not currently part of the NOVEX release pipeline. The upstream project supports additional platforms, but those packages should not be treated as NOVEX-supported downloads yet.
 

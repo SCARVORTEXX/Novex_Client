@@ -249,6 +249,14 @@ pub async fn set_active_local_skin(account: Uuid, skin_id: &str) -> McResult<()>
 async fn read_skin_file(account: Uuid, skin: &LocalSkin) -> McResult<(Vec<u8>, SkinVariant)> {
     let expected_file_name = expected_skin_file_name(skin)?;
     let path = account_dir(account)?.join(expected_file_name);
+    // Files may be modified after import. Enforce the same bound before loading
+    // them into memory, not only after the bytes have already been allocated.
+    let metadata = tokio::fs::metadata(&path)
+        .await
+        .map_err(|err| McError::Minecraft(format!("could not inspect local skin file: {err}")))?;
+    if metadata.len() > MAX_SKIN_BYTES as u64 {
+        return Err(McError::Minecraft("skin PNG exceeds the 2 MiB limit".into()));
+    }
     let bytes = polyio::read(&path)
         .await
         .map_err(|err| McError::Minecraft(format!("could not read local skin file: {err}")))?;

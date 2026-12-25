@@ -160,3 +160,43 @@ fn offline_accounts_never_need_sign_in() {
 
     assert!(!account.needs_sign_in());
 }
+
+
+#[test]
+fn offline_username_validation_rejects_invalid_names() {
+    for username in ["ab", "this_username_is_too_long", "has space", "name!", "玩家"] {
+        let mut store = CredentialsStore::default();
+        assert!(
+            store.add_offline_account(username.into()).is_err(),
+            "invalid offline username should be rejected: {username}"
+        );
+    }
+}
+
+#[test]
+fn offline_usernames_are_unique_without_case_sensitivity() {
+    let mut store = CredentialsStore::default();
+    store.add_offline_account("Steve".into()).unwrap();
+
+    assert!(store.add_offline_account("steve".into()).is_err());
+}
+
+#[tokio::test]
+async fn offline_account_is_persisted_and_reloaded() {
+    isolate_launcher_dir();
+
+    let mut store = CredentialsStore::default();
+    let created = store
+        .add_offline_account_and_save("NovexPlayer".into())
+        .await
+        .unwrap();
+
+    let reloaded = CredentialsStore::load().await.unwrap();
+    let saved = reloaded
+        .get_account(created.id)
+        .expect("saved offline profile should be available after reload");
+
+    assert_eq!(saved.username, "NovexPlayer");
+    assert_eq!(saved.kind, AccountKind::Offline);
+    assert_eq!(reloaded.default_user, Some(created.id));
+}

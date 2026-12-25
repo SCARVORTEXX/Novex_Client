@@ -100,9 +100,9 @@ winresource = "=0.1.31"
 product-name = "NOVEX Client"
 identifier = "org.xirx.NOVEXClient"
 category = "Game"
-publisher = "XIRX"
-copyright = "Original code © 2026 Polyfrost Inc. and contributors; NOVEX branding © 2026 XIRX."
-homepage = "https://github.com/divineiroinics/Novex_Client"
+publisher = "X1R6"
+copyright = "Original code © 2026 Polyfrost Inc. and contributors; NOVEX branding © 2026 X1R6."
+homepage = "https://github.com/SCARVORTEXX/Novex_Client"
 long-description = "Next-generation open source Minecraft launcher"
 formats = ["nsis", "app", "dmg", "deb", "appimage"]
 binaries = [{ path = "oneclient_app", main = true }]

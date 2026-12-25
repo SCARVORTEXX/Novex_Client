@@ -5,11 +5,11 @@
   "name": "NOVEX Badges",
   "description": "Displays verified NOVEX membership badges in player names and the player list.",
   "authors": [
-    "XIRX"
+    "X1R6"
   ],
   "contact": {
     "homepage": "https://novex-client.vercel.app/",
-    "sources": "https://github.com/divineiroinics/Novex_Client"
+    "sources": "https://github.com/SCARVORTEXX/Novex_Client"
   },
   "license": "MIT",
   "environment": "client",

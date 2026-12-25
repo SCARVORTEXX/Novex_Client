@@ -560,7 +560,10 @@ mod tests {
 
     #[tokio::test]
     async fn an_offline_profile_launches_without_a_microsoft_account() {
-        let account = crate::offline::offline_account("NovexOffline".to_string());
+        let mut account = crate::offline::offline_account("NovexOffline".to_string());
+        // Offline identities have no renewable token; an expired timestamp must
+        // never send them through the Microsoft refresh path.
+        account.expires = chrono::DateTime::UNIX_EPOCH;
         let id = account.id;
         let mut store = CredentialsStore::default();
         store.users.insert(id, account);

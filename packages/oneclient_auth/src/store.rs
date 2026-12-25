@@ -60,13 +60,24 @@ impl CredentialsStore {
         account: MinecraftAccount,
         events: &EventBus,
     ) -> AuthResult<MinecraftAccount> {
-        self.users.insert(account.id, account.clone());
+        let previous_default = self.default_user;
+        let previous_account = self.users.insert(account.id, account.clone());
 
         if self.default_user.is_none() {
             self.default_user = Some(account.id);
         }
 
-        self.save().await?;
+        if let Err(error) = self.save().await {
+            // Do not report a successful sign-in or leave an in-memory account
+            // that will vanish on the next launch when persistence failed.
+            if let Some(previous) = previous_account {
+                self.users.insert(account.id, previous);
+            } else {
+                self.users.remove(&account.id);
+            }
+            self.default_user = previous_default;
+            return Err(error);
+        }
         tracing::debug!("committed account to credentials store");
         events
             .notify("Account added")
@@ -85,8 +96,15 @@ impl CredentialsStore {
         &mut self,
         username: String,
     ) -> AuthResult<MinecraftAccount> {
+        let previous_default = self.default_user;
         let account = self.insert_offline_account(username)?;
-        self.save().await?;
+        if let Err(error) = self.save().await {
+            // Account creation is transactional: a failed disk write must not
+            // leave a profile visible in memory that disappears on restart.
+            self.users.remove(&account.id);
+            self.default_user = previous_default;
+            return Err(error);
+        }
         Ok(account)
     }
 

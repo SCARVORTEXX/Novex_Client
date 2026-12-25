@@ -1,11 +1,12 @@
 use std::collections::{HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::rc::Rc;
+use std::path::PathBuf;
 
 use freya::animation::*;
 use freya::prelude::*;
 use freya::query::{MutationStateData, QueryCapability, UseQuery};
-use oneclient_mc::{MojangCape, MojangFullPlayerProfile};
+use oneclient_mc::{LocalSkin, MojangCape, MojangFullPlayerProfile};
 use oneclient_polyplus::api::{
     self, BodySlot, BundleInfo, CosmeticGroup, CosmeticType, CosmeticVariant, EmoteInfo,
     OutfitInfo, OutfitList, PlayerCosmetics, SkinInfo, SkinList, SkinModel, StoreItem,
@@ -20,7 +21,7 @@ use super::parts::{
 };
 use super::preview::{HistoryList, RightColumn};
 use crate::components::{
-    Button, Dropdown, Icon, IconType, ScrollArea, ScrollAreaCtx, TextInput, centered_spinner,
+    Button, Dropdown, Icon, IconType, ScrollArea, ScrollAreaCtx, Segment, SegmentedControl, TextInput, centered_spinner,
 };
 use crate::hooks::wardrobe::{
     MojangLookQuery, OutfitsQuery, PlusCosmeticsQuery, SkinsQuery, StoreData, StoreQuery,
@@ -29,7 +30,7 @@ use crate::hooks::wardrobe::{
     use_wardrobe_action,
 };
 use crate::hooks::{
-    mutation_is_running, query_error, query_is_loading, settled_or_loading, try_default_account,
+    invalidate_local_skin_query, mutation_is_running, query_error, query_is_loading, settled_or_loading, try_default_account,
     use_current_account,
 };
 use crate::i18n::{t, tf};
@@ -784,11 +785,10 @@ impl Component for Wardrobe {
         let account = try_default_account(&current);
 
         let body = match account {
-            Some(account) if account.is_microsoft() => WardrobeBody {
+            Some(account) => LocalWardrobeBody {
                 account: account.id,
             }
             .into_element(),
-            Some(_) => centered_note(t("oneclient.wardrobe.account.not_microsoft")),
             None if query_is_loading(&current) => {
                 centered_spinner(t("oneclient.wardrobe.account.loading"))
             }
@@ -838,6 +838,277 @@ impl Shared {
         let action = self.action;
         let status = self.status;
         EventHandler::new(move |()| perform(action, status, keys.clone()))
+    }
+}
+
+
+#[derive(PartialEq)]
+struct LocalWardrobeBody {
+    account: Uuid,
+}
+
+impl Component for LocalWardrobeBody {
+    fn render(&self) -> impl IntoElement {
+        let account = self.account;
+        let mut skins = use_state(Vec::<LocalSkin>::new);
+        let mut loaded = use_state(|| false);
+        let mut status = use_state(|| None::<String>);
+        let name = use_state(|| "My skin".to_string());
+        let mut file = use_state(|| None::<PathBuf>);
+        let slim = use_state(|| false);
+
+        use_hook({
+            let mut skins = skins;
+            let mut loaded = loaded;
+            let mut status = status;
+            move || {
+                spawn(async move {
+                    match oneclient_mc::list_local_skins(account).await {
+                        Ok(items) => skins.set(items),
+                        Err(err) => status.set(Some(err.to_string())),
+                    }
+                    loaded.set(true);
+                });
+            }
+        });
+
+        let chosen = file
+            .read()
+            .as_ref()
+            .and_then(|path| path.file_name())
+            .map(|name| name.to_string_lossy().to_string())
+            .unwrap_or_else(|| "No skin selected".into());
+
+        let mut choose_file = file;
+        let choose = Button::new()
+            .secondary()
+            .on_press(move |_| {
+                let mut choose_file = choose_file;
+                spawn(async move {
+                    if let Some(handle) = rfd::AsyncFileDialog::new()
+                        .set_title("Choose a Minecraft skin")
+                        .add_filter("PNG skin", &["png"])
+                        .pick_file()
+                        .await
+                    {
+                        choose_file.set(Some(handle.path().to_path_buf()));
+                    }
+                });
+            })
+            .child(Icon::new(IconType::Folder).size(14.))
+            .text("Choose PNG");
+
+        let mut import_skins = skins;
+        let mut import_status = status;
+        let import_path = file.read().clone();
+        let import_name = name.read().trim().to_string();
+        let variant = if *slim.read() {
+            oneclient_mc::SkinVariant::Slim
+        } else {
+            oneclient_mc::SkinVariant::Classic
+        };
+        let import = Button::new()
+            .primary()
+            .enabled(import_path.is_some() && !import_name.is_empty())
+            .on_press(move |_| {
+                let Some(path) = import_path.clone() else { return; };
+                let mut skins = import_skins;
+                let mut status = import_status;
+                let name = import_name.clone();
+                let variant = variant.clone();
+                spawn(async move {
+                    match oneclient_mc::save_local_skin(account, &path, &name, variant).await {
+                        Ok(_) => {
+                            match oneclient_mc::list_local_skins(account).await {
+                                Ok(items) => skins.set(items),
+                                Err(err) => status.set(Some(err.to_string())),
+                            }
+                            status.set(Some("Skin imported into your Novex account.".into()));
+                            invalidate_local_skin_query().await;
+                        }
+                        Err(err) => status.set(Some(err.to_string())),
+                    }
+                });
+            })
+            .child(Icon::new(IconType::Plus).size(14.))
+            .text("Import skin");
+
+        let entries = skins.read().clone();
+        let mut rows = rect().vertical().width(Size::fill()).spacing(8.);
+        for skin in entries {
+            let id = skin.id.clone();
+            let is_active = skin.active;
+            let mut select_skins = skins;
+            let mut select_status = status;
+            let wear = Button::new()
+                .secondary()
+                .enabled(!is_active)
+                .on_press(move |_| {
+                    let mut skins = select_skins;
+                    let mut status = select_status;
+                    let id = id.clone();
+                    spawn(async move {
+                        match oneclient_mc::set_active_local_skin(account, &id).await {
+                            Ok(()) => {
+                                match oneclient_mc::list_local_skins(account).await {
+                                    Ok(items) => skins.set(items),
+                                    Err(err) => status.set(Some(err.to_string())),
+                                }
+                                status.set(Some("Active skin updated.".into()));
+                                invalidate_local_skin_query().await;
+                            }
+                            Err(err) => status.set(Some(err.to_string())),
+                        }
+                    });
+                })
+                .text(if is_active { "Active" } else { "Wear" });
+
+            let export_id = skin.id.clone();
+            let export_name = skin.name.clone();
+            let mut export_status = status;
+            let export = Button::new()
+                .secondary()
+                .on_press(move |_| {
+                    let mut status = export_status;
+                    let id = export_id.clone();
+                    let name = export_name.clone();
+                    spawn(async move {
+                        match oneclient_mc::load_local_skin(account, &id).await {
+                            Ok(Some((bytes, _))) => {
+                                let safe_name: String = name
+                                    .chars()
+                                    .map(|character| {
+                                        if character.is_ascii_alphanumeric() || matches!(character, '-' | '_') {
+                                            character
+                                        } else {
+                                            '_'
+                                        }
+                                    })
+                                    .collect();
+                                let suggested_name = format!(
+                                    "{}.png",
+                                    if safe_name.trim_matches('_').is_empty() {
+                                        "novex-skin"
+                                    } else {
+                                        safe_name.trim_matches('_')
+                                    }
+                                );
+                                if let Some(handle) = rfd::AsyncFileDialog::new()
+                                    .set_title("Export Minecraft skin")
+                                    .set_file_name(&suggested_name)
+                                    .add_filter("PNG skin", &["png"])
+                                    .save_file()
+                                    .await
+                                {
+                                    match std::fs::write(handle.path(), bytes) {
+                                        Ok(()) => status.set(Some("Skin exported as PNG.".into())),
+                                        Err(err) => status.set(Some(format!("Could not export skin: {err}"))),
+                                    }
+                                }
+                            }
+                            Ok(None) => status.set(Some("That skin is no longer in your library.".into())),
+                            Err(err) => status.set(Some(err.to_string())),
+                        }
+                    });
+                })
+                .text("Export");
+
+            let delete_id = skin.id.clone();
+            let mut delete_skins = skins;
+            let mut delete_status = status;
+            let delete = Button::new()
+                .secondary()
+                .on_press(move |_| {
+                    let mut skins = delete_skins;
+                    let mut status = delete_status;
+                    let id = delete_id.clone();
+                    spawn(async move {
+                        match oneclient_mc::delete_local_skin(account, &id).await {
+                            Ok(()) => {
+                                match oneclient_mc::list_local_skins(account).await {
+                                    Ok(items) => skins.set(items),
+                                    Err(err) => status.set(Some(err.to_string())),
+                                }
+                                status.set(Some("Skin removed.".into()));
+                                invalidate_local_skin_query().await;
+                            }
+                            Err(err) => status.set(Some(err.to_string())),
+                        }
+                    });
+                })
+                .text("Delete");
+
+            rows = rows.child(
+                rect()
+                    .horizontal()
+                    .width(Size::fill())
+                    .cross_align(Alignment::Center)
+                    .spacing(8.)
+                    .child(
+                        label()
+                            .text(format!("{}{}", skin.name, if is_active { " • Active" } else { "" }))
+                            .width(Size::flex(1.0))
+                            .font_size(text_size(12.))
+                            .color(colors::fg_primary()),
+                    )
+                    .child(wear)
+                    .child(export)
+                    .child(delete),
+            );
+        }
+
+        rect()
+            .vertical()
+            .width(Size::fill())
+            .height(Size::fill())
+            .padding(Gaps::new_all(20.))
+            .spacing(14.)
+            .child(
+                label()
+                    .text("Novex Wardrobe")
+                    .font_size(text_size(22.))
+                    .font_weight(FontWeight::SEMI_BOLD)
+                    .color(colors::fg_primary()),
+            )
+            .child(
+                label()
+                    .text("Custom skin library")
+                    .font_size(text_size(14.))
+                    .font_weight(FontWeight::MEDIUM)
+                    .color(colors::fg_primary()),
+            )
+            .child(
+                label()
+                    .text("Import PNG skins for this Novex account. Your selected skin is used in Novex player previews. In-game skin rendering and sharing with other players are separate integrations.")
+                    .width(Size::fill())
+                    .font_size(text_size(12.))
+                    .color(colors::fg_secondary()),
+            )
+            .child(TextInput::new(name).placeholder("Skin name").compact().width(Size::fill()))
+            .child(
+                SegmentedControl::new(slim)
+                    .segment(Segment::new(false).label("Classic"))
+                    .segment(Segment::new(true).label("Slim")),
+            )
+            .child(
+                rect()
+                    .horizontal()
+                    .width(Size::fill())
+                    .cross_align(Alignment::Center)
+                    .spacing(10.)
+                    .child(choose)
+                    .child(label().text(chosen).width(Size::flex(1.0)).font_size(text_size(12.)).color(colors::fg_secondary())),
+            )
+            .child(import)
+            .child(
+                label()
+                    .text(status.read().clone().unwrap_or_else(|| {
+                        if *loaded.read() { "Your custom skins".into() } else { "Loading local skins…".into() }
+                    }))
+                    .font_size(text_size(12.))
+                    .color(colors::fg_secondary()),
+            )
+            .child(rows)
     }
 }
 

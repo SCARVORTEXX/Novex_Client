@@ -123,7 +123,7 @@ if constants.exists():
 
     content = set_const(
         content, "UPDATER_ENDPOINT",
-        '"https://github.com/divineiroinics/Novex_Client/releases/latest/download/latest.json"',
+        '"https://github.com/SCARVORTEXX/Novex_Client/releases/latest/download/latest.json"',
     )
     content = set_const(
         content, "UPDATER_PUBKEY",

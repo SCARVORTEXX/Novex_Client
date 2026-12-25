@@ -422,6 +422,33 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn loading_rejects_oversized_skin_files_before_reading() {
+        let _test_guard = TEST_LOCK.lock().await;
+        let root = std::env::temp_dir().join(format!("novex-local-skin-size-{}", Uuid::new_v4()));
+        oneclient_common::paths::set_launcher_dir(root.clone());
+
+        let account = Uuid::new_v4();
+        let id = Uuid::new_v4().to_string();
+        let directory = account_dir(account).unwrap();
+        std::fs::create_dir_all(&directory).unwrap();
+        let file_name = format!("{id}.png");
+        std::fs::write(directory.join(&file_name), vec![0u8; MAX_SKIN_BYTES + 1]).unwrap();
+        let skin = LocalSkin {
+            id,
+            name: "Oversized".into(),
+            variant: SkinVariant::Classic,
+            file_name,
+            active: true,
+        };
+
+        let error = read_skin_file(account, &skin)
+            .await
+            .expect_err("oversized on-disk skin must be rejected");
+        assert!(error.to_string().contains("2 MiB limit"));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[tokio::test]
     async fn local_skin_library_round_trips_and_is_account_scoped() {
         let _test_guard = TEST_LOCK.lock().await;
         let root = std::env::temp_dir().join(format!("novex-local-skin-test-{}", Uuid::new_v4()));
